@@ -1133,7 +1133,11 @@ function ResultRow({
       </TableCell>
       <TableCell>
         <details className="group">
-          <summary className="flex cursor-pointer flex-wrap gap-1.5 select-none">
+          <summary className="flex cursor-pointer flex-wrap items-center gap-1.5 select-none [&::-webkit-details-marker]:hidden">
+            <ChevronRight
+              className="size-3.5 shrink-0 text-muted-foreground transition-transform details-open:rotate-90"
+              aria-hidden
+            />
             {row.breakdown
               .filter((b) => b.pattern.enabled)
               .map((b) => {

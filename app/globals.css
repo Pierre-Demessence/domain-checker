@@ -3,6 +3,7 @@
 @import "shadcn/tailwind.css";
 
 @custom-variant dark (&:is(.dark *));
+@custom-variant details-open (details[open] > summary &, details[open] > summary > &);
 
 @theme inline {
     --font-heading: var(--font-sans);
