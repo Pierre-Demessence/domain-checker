@@ -124,6 +124,8 @@ function makePatternId(): string {
 
 const AUTO_RESUME_THRESHOLD_S = 30;
 
+const NAMES_CAP = 1000;
+
 function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
@@ -195,19 +197,35 @@ export default function Page() {
     writeJson(STORAGE_KEYS.settings, settings);
   }, [settings, hydrated]);
 
-  const normalizedNames = useMemo(() => {
+  const nameParse = useMemo(() => {
     const seen = new Set<string>();
-    const out: string[] = [];
+    const valid: string[] = [];
+    const invalid: string[] = [];
+    let duplicates = 0;
     for (const raw of namesText.split("\n")) {
+      const trimmed = raw.trim();
+      if (trimmed.length === 0) continue;
       const n = normalizeName(raw);
-      if (n.length === 0) continue;
-      if (!isValidName(n)) continue;
-      if (seen.has(n)) continue;
+      if (n.length === 0 || !isValidName(n)) {
+        invalid.push(trimmed);
+        continue;
+      }
+      if (seen.has(n)) {
+        duplicates++;
+        continue;
+      }
       seen.add(n);
-      out.push(n);
+      valid.push(n);
     }
-    return out.slice(0, 200);
+    const truncated = Math.max(0, valid.length - NAMES_CAP);
+    return {
+      names: truncated > 0 ? valid.slice(0, NAMES_CAP) : valid,
+      invalid,
+      duplicates,
+      truncated,
+    };
   }, [namesText]);
+  const normalizedNames = nameParse.names;
 
   const enabledPatterns = useMemo(
     () => patterns.filter((p) => p.enabled),
@@ -696,8 +714,40 @@ export default function Page() {
               className="max-h-64 resize-y overflow-y-auto font-mono"
             />
             <p className="text-xs text-muted-foreground">
-              One per line. Max 200. ASCII letters, digits, hyphens only.
+              One per line. Max {NAMES_CAP}. ASCII letters, digits, hyphens
+              only.
             </p>
+            {nameParse.truncated > 0 ? (
+              <p className="text-xs text-amber-300">
+                Showing {NAMES_CAP} of{" "}
+                {NAMES_CAP + nameParse.truncated} valid names —{" "}
+                {nameParse.truncated} ignored beyond the cap.
+              </p>
+            ) : null}
+            {nameParse.duplicates > 0 ? (
+              <p className="text-xs text-muted-foreground">
+                {nameParse.duplicates} duplicate
+                {nameParse.duplicates === 1 ? "" : "s"} ignored.
+              </p>
+            ) : null}
+            {nameParse.invalid.length > 0 ? (
+              <details className="text-xs">
+                <summary className="cursor-pointer text-amber-300 select-none">
+                  {nameParse.invalid.length} invalid line
+                  {nameParse.invalid.length === 1 ? "" : "s"} ignored
+                </summary>
+                <ul className="mt-1 ml-4 list-disc font-mono text-muted-foreground">
+                  {nameParse.invalid.slice(0, 50).map((line, i) => (
+                    <li key={i}>{line}</li>
+                  ))}
+                  {nameParse.invalid.length > 50 ? (
+                    <li className="list-none">
+                      …and {nameParse.invalid.length - 50} more
+                    </li>
+                  ) : null}
+                </ul>
+              </details>
+            ) : null}
           </CardContent>
         )}
       </Card>
