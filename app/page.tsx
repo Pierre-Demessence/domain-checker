@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { ChevronDown, ChevronRight } from "lucide-react";
 
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -52,11 +53,23 @@ import { cn } from "@/lib/utils";
 interface Settings {
   threshold: number;
   maxPriceUsdPerYear: number;
+  collapsed: {
+    names: boolean;
+    patterns: boolean;
+    settings: boolean;
+    actions: boolean;
+  };
 }
 
 const DEFAULT_SETTINGS: Settings = {
   threshold: 1,
   maxPriceUsdPerYear: 0,
+  collapsed: {
+    names: false,
+    patterns: false,
+    settings: false,
+    actions: false,
+  },
 };
 
 const SUGGESTED_PATTERNS: Array<Pick<Pattern, "prefix" | "suffix" | "tld">> = [
@@ -158,7 +171,12 @@ export default function Page() {
   useEffect(() => {
     setNamesText(readJson(STORAGE_KEYS.names, ""));
     setPatterns(readJson<Pattern[]>(STORAGE_KEYS.patterns, []));
-    setSettings(readJson<Settings>(STORAGE_KEYS.settings, DEFAULT_SETTINGS));
+    const stored = readJson<Partial<Settings>>(STORAGE_KEYS.settings, {});
+    setSettings({
+      ...DEFAULT_SETTINGS,
+      ...stored,
+      collapsed: { ...DEFAULT_SETTINGS.collapsed, ...(stored.collapsed ?? {}) },
+    });
     setHydrated(true);
   }, []);
 
@@ -649,30 +667,63 @@ export default function Page() {
       ) : null}
 
       <Card>
-        <CardHeader>
-          <CardTitle>Names ({normalizedNames.length})</CardTitle>
+        <CardHeader
+          className="cursor-pointer select-none"
+          onClick={() =>
+            setSettings((s) => ({
+              ...s,
+              collapsed: { ...s.collapsed, names: !s.collapsed.names },
+            }))
+          }
+        >
+          <CardTitle className="flex items-center gap-2">
+            {settings.collapsed.names ? (
+              <ChevronRight className="size-4" />
+            ) : (
+              <ChevronDown className="size-4" />
+            )}
+            Names ({normalizedNames.length})
+          </CardTitle>
         </CardHeader>
-        <CardContent className="space-y-2">
-          <Textarea
-            value={namesText}
-            onChange={(e) => setNamesText(e.target.value)}
-            placeholder={"eutoria\nlumicor\nyutoria"}
-            spellCheck={false}
-            rows={8}
-            className="max-h-64 resize-y overflow-y-auto font-mono"
-          />
-          <p className="text-xs text-muted-foreground">
-            One per line. Max 200. ASCII letters, digits, hyphens only.
-          </p>
-        </CardContent>
+        {settings.collapsed.names ? null : (
+          <CardContent className="space-y-2">
+            <Textarea
+              value={namesText}
+              onChange={(e) => setNamesText(e.target.value)}
+              placeholder={"eutoria\nlumicor\nyutoria"}
+              spellCheck={false}
+              rows={8}
+              className="max-h-64 resize-y overflow-y-auto font-mono"
+            />
+            <p className="text-xs text-muted-foreground">
+              One per line. Max 200. ASCII letters, digits, hyphens only.
+            </p>
+          </CardContent>
+        )}
       </Card>
 
       <Card>
-        <CardHeader>
-          <CardTitle>Patterns ({patterns.length})</CardTitle>
+        <CardHeader
+          className="cursor-pointer select-none"
+          onClick={() =>
+            setSettings((s) => ({
+              ...s,
+              collapsed: { ...s.collapsed, patterns: !s.collapsed.patterns },
+            }))
+          }
+        >
+          <CardTitle className="flex items-center gap-2">
+            {settings.collapsed.patterns ? (
+              <ChevronRight className="size-4" />
+            ) : (
+              <ChevronDown className="size-4" />
+            )}
+            Patterns ({patterns.length})
+          </CardTitle>
         </CardHeader>
-        <CardContent className="space-y-4">
-          {patterns.length === 0 ? (
+        {settings.collapsed.patterns ? null : (
+          <CardContent className="space-y-4">
+            {patterns.length === 0 ? (
             <p className="text-sm text-muted-foreground">
               No patterns yet. Add one or pick a suggestion below.
             </p>
@@ -786,61 +837,95 @@ export default function Page() {
             </details>
           ) : null}
         </CardContent>
+        )}
       </Card>
 
       <Card>
-        <CardHeader>
-          <CardTitle>Settings</CardTitle>
+        <CardHeader
+          className="cursor-pointer select-none"
+          onClick={() =>
+            setSettings((s) => ({
+              ...s,
+              collapsed: { ...s.collapsed, settings: !s.collapsed.settings },
+            }))
+          }
+        >
+          <CardTitle className="flex items-center gap-2">
+            {settings.collapsed.settings ? (
+              <ChevronRight className="size-4" />
+            ) : (
+              <ChevronDown className="size-4" />
+            )}
+            Settings
+          </CardTitle>
         </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="grid gap-4 sm:grid-cols-3">
-            <div className="space-y-1.5">
-              <Label htmlFor="threshold">
-                Min-points threshold (max {maxPossiblePoints})
-              </Label>
-              <Input
-                id="threshold"
-                type="number"
-                value={settings.threshold}
-                min={0}
-                max={maxPossiblePoints > 0 ? maxPossiblePoints : undefined}
-                onChange={(e) => {
-                  const raw = Number(e.target.value) || 0;
-                  const clamped =
-                    maxPossiblePoints > 0
-                      ? Math.min(raw, maxPossiblePoints)
-                      : raw;
-                  setSettings((s) => ({
-                    ...s,
-                    threshold: Math.max(0, clamped),
-                  }));
-                }}
-              />
+        {settings.collapsed.settings ? null : (
+          <CardContent className="space-y-4">
+            <div className="grid gap-4 sm:grid-cols-3">
+              <div className="space-y-1.5">
+                <Label htmlFor="threshold">
+                  Min-points threshold (max {maxPossiblePoints})
+                </Label>
+                <Input
+                  id="threshold"
+                  type="number"
+                  value={settings.threshold}
+                  min={0}
+                  max={maxPossiblePoints > 0 ? maxPossiblePoints : undefined}
+                  onChange={(e) => {
+                    const raw = Number(e.target.value) || 0;
+                    const clamped =
+                      maxPossiblePoints > 0
+                        ? Math.min(raw, maxPossiblePoints)
+                        : raw;
+                    setSettings((s) => ({
+                      ...s,
+                      threshold: Math.max(0, clamped),
+                    }));
+                  }}
+                />
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="maxPrice">Max price USD/yr (0 = no limit)</Label>
+                <Input
+                  id="maxPrice"
+                  type="number"
+                  value={settings.maxPriceUsdPerYear}
+                  min={0}
+                  onChange={(e) =>
+                    setSettings((s) => ({
+                      ...s,
+                      maxPriceUsdPerYear: Number(e.target.value) || 0,
+                    }))
+                  }
+                />
+              </div>
             </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="maxPrice">Max price USD/yr (0 = no limit)</Label>
-              <Input
-                id="maxPrice"
-                type="number"
-                value={settings.maxPriceUsdPerYear}
-                min={0}
-                onChange={(e) =>
-                  setSettings((s) => ({
-                    ...s,
-                    maxPriceUsdPerYear: Number(e.target.value) || 0,
-                  }))
-                }
-              />
-            </div>
-          </div>
-        </CardContent>
+          </CardContent>
+        )}
       </Card>
 
       <Card>
-        <CardHeader>
-          <CardTitle>Actions</CardTitle>
+        <CardHeader
+          className="cursor-pointer select-none"
+          onClick={() =>
+            setSettings((s) => ({
+              ...s,
+              collapsed: { ...s.collapsed, actions: !s.collapsed.actions },
+            }))
+          }
+        >
+          <CardTitle className="flex items-center gap-2">
+            {settings.collapsed.actions ? (
+              <ChevronRight className="size-4" />
+            ) : (
+              <ChevronDown className="size-4" />
+            )}
+            Actions
+          </CardTitle>
         </CardHeader>
-        <CardContent className="space-y-4">
+        {settings.collapsed.actions ? null : (
+          <CardContent className="space-y-4">
           <div className="flex flex-wrap items-center gap-2">
             <Button onClick={runCheck} disabled={running || paused !== null}>
               {running ? "Checking…" : "Check all"}
@@ -923,6 +1008,7 @@ export default function Page() {
             </Button>
           </div>
         </CardContent>
+        )}
       </Card>
 
       <Card>
