@@ -15,6 +15,13 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
   Table,
   TableBody,
   TableCell,
@@ -134,6 +141,12 @@ export default function Page() {
   const [error, setError] = useState<string | null>(null);
   const [hydrated, setHydrated] = useState(false);
   const [now, setNow] = useState(() => Date.now());
+  const [nameStatusFilter, setNameStatusFilter] = useState<
+    "passing" | "not-passing" | "all"
+  >("passing");
+  const [domainStatusFilter, setDomainStatusFilter] = useState<
+    "available" | "unavailable" | "all"
+  >("available");
 
   // Tick the clock once a second while paused so the countdown UI updates.
   useEffect(() => {
@@ -475,6 +488,48 @@ export default function Page() {
     });
   }, [paused, progress, processQueue]);
 
+  const forceRecheck = useCallback(async () => {
+    setError(null);
+    const matchesName = (row: ScoredName): boolean => {
+      switch (nameStatusFilter) {
+        case "passing":
+          return row.passes;
+        case "not-passing":
+          return !row.passes;
+        case "all":
+          return true;
+      }
+    };
+    const matchesDomain = (status: CheckResult["status"] | undefined): boolean => {
+      if (!status) return false; // never-checked rows: skip (use Check all)
+      switch (domainStatusFilter) {
+        case "available":
+          return status === "available";
+        case "unavailable":
+          return status !== "available";
+        case "all":
+          return true;
+      }
+    };
+    const toFetch: string[] = [];
+    const seen = new Set<string>();
+    for (const row of scored) {
+      if (!matchesName(row)) continue;
+      for (const b of row.breakdown) {
+        if (!b.pattern.enabled) continue;
+        if (!matchesDomain(b.result?.status)) continue;
+        if (seen.has(b.domain)) continue;
+        seen.add(b.domain);
+        toFetch.push(b.domain);
+      }
+    }
+    if (toFetch.length === 0) {
+      setError("Nothing matches the current filters.");
+      return;
+    }
+    await processQueue(toFetch, { done: 0, total: toFetch.length });
+  }, [scored, nameStatusFilter, domainStatusFilter, processQueue]);
+
   const recheckDomain = useCallback(async (domain: string) => {
     setError(null);
     try {
@@ -778,7 +833,14 @@ export default function Page() {
               />
             </div>
           </div>
+        </CardContent>
+      </Card>
 
+      <Card>
+        <CardHeader>
+          <CardTitle>Actions</CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-4">
           <div className="flex flex-wrap items-center gap-2">
             <Button onClick={runCheck} disabled={running || paused !== null}>
               {running ? "Checking…" : "Check all"}
@@ -809,6 +871,56 @@ export default function Page() {
                 {progress.current ? ` · ${progress.current}…` : ""}
               </span>
             ) : null}
+          </div>
+
+          <div className="flex flex-wrap items-end gap-2 border-t border-border/50 pt-4">
+            <div className="space-y-1.5">
+              <Label htmlFor="nameStatusFilter" className="text-xs">
+                Name status
+              </Label>
+              <Select
+                value={nameStatusFilter}
+                onValueChange={(v) =>
+                  setNameStatusFilter(v as typeof nameStatusFilter)
+                }
+              >
+                <SelectTrigger id="nameStatusFilter" className="w-40">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="passing">Passing</SelectItem>
+                  <SelectItem value="not-passing">Not passing</SelectItem>
+                  <SelectItem value="all">All</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="domainStatusFilter" className="text-xs">
+                Domain status
+              </Label>
+              <Select
+                value={domainStatusFilter}
+                onValueChange={(v) =>
+                  setDomainStatusFilter(v as typeof domainStatusFilter)
+                }
+              >
+                <SelectTrigger id="domainStatusFilter" className="w-40">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="available">Available</SelectItem>
+                  <SelectItem value="unavailable">Unavailable</SelectItem>
+                  <SelectItem value="all">All</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <Button
+              variant="secondary"
+              onClick={forceRecheck}
+              disabled={running || paused !== null || scored.length === 0}
+            >
+              Force re-check
+            </Button>
           </div>
         </CardContent>
       </Card>
