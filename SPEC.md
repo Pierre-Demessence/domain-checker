@@ -57,9 +57,6 @@ keys stay in `.env.local`.
 
 ### 3.2 Pricing (optional)
 
-- Endpoint: Domainr Status API via RapidAPI
-  (`https://domainr.p.rapidapi.com/v2/status?domain=…`) — returns
-  availability + premium-domain flag, but **not actual price**.
 - For real prices: **Porkbun** (free, no auth, no account):
   `POST https://api.porkbun.com/api/json/v3/pricing/get` returns
   registration/renewal/transfer for every TLD they sell. Enabled via
@@ -71,9 +68,8 @@ keys stay in `.env.local`.
 - A `max $/yr` threshold filter operates on whichever pricing is available
   (static table by default, Porkbun-live if `PORKBUN_PRICING_ENABLED=1`).
 - Premium-domain detection (`.app` / `.io` / `.ai` short names cost
-  $200–$10000/yr): if Domainr is enabled, we use its `premium` flag; without
-  it, we display a warning for any short (≤5 char) name on a premium-prone
-  TLD.
+  $200–$10000/yr): we display a warning for any short (≤5 char) name on a
+  premium-prone TLD.
 
 ## 4. Pattern model
 
@@ -157,6 +153,7 @@ mintpulse:
 
 - **Store**: `localStorage` key `domain-checker:cache:v1`.
 - **Shape**:
+
   ```ts
   type CacheEntry = {
     domain: string;       // fully-qualified, lowercased
@@ -165,6 +162,7 @@ mintpulse:
   };
   type Cache = Record<string, CacheEntry>;
   ```
+
 - **Key**: the fully-qualified domain (not name + pattern), so toggling
   patterns reuses cache entries.
 - **TTL**: 24 hours by default, user-configurable (1h / 6h / 24h / 7d).
@@ -260,7 +258,6 @@ tools/domain-checker/
 - **Env vars** (all optional):
   - `PORKBUN_PRICING_ENABLED=1` — enable free live pricing via Porkbun
     (no key required). Without it, the static price table is used.
-  - `RAPIDAPI_KEY` — enable Domainr premium-flag detection.
 
 ## 8. Edge cases & failure modes
 
