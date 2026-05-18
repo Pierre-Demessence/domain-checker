@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { ChevronDown, ChevronRight } from "lucide-react";
+import { ChevronDown, ChevronRight, ExternalLink } from "lucide-react";
 
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -1042,6 +1042,7 @@ export default function Page() {
                               <TableHead>Name</TableHead>
                               <TableHead className="w-32">Score</TableHead>
                               <TableHead>Patterns</TableHead>
+                              <TableHead className="w-48">Trademark</TableHead>
                             </TableRow>
                           </TableHeader>
                           <TableBody>
@@ -1051,6 +1052,7 @@ export default function Page() {
                                 row={row}
                                 threshold={effectiveThreshold}
                                 onRecheck={recheckDomain}
+                                showTmLinks
                               />
                             ))}
                           </TableBody>
@@ -1105,10 +1107,12 @@ function ResultRow({
   row,
   threshold,
   onRecheck,
+  showTmLinks = false,
 }: {
   row: ScoredName;
   threshold: number;
   onRecheck: (domain: string) => void;
+  showTmLinks?: boolean;
 }) {
   return (
     <TableRow>
@@ -1207,6 +1211,47 @@ function ResultRow({
           </Table>
         </details>
       </TableCell>
+      {showTmLinks ? (
+        <TableCell className="align-top">
+          <TrademarkLinks name={row.name} />
+        </TableCell>
+      ) : null}
     </TableRow>
+  );
+}
+
+function TrademarkLinks({ name }: { name: string }) {
+  const q = encodeURIComponent(name);
+  const onClick = (url: string) => {
+    if (typeof navigator !== "undefined" && navigator.clipboard) {
+      navigator.clipboard.writeText(name).catch(() => {});
+    }
+    window.open(url, "_blank", "noopener,noreferrer");
+  };
+  return (
+    <div className="flex flex-nowrap gap-1 text-xs font-normal">
+      <button
+        type="button"
+        onClick={() => onClick(`https://tmsearch.uspto.gov/`)}
+        className="inline-flex items-center gap-1 rounded border border-border/60 px-1.5 py-0.5 text-muted-foreground hover:bg-muted/50 hover:text-foreground"
+        title={`Open USPTO TMSearch (name "${name}" copied to clipboard — paste it in the search box)`}
+      >
+        USPTO
+        <ExternalLink className="size-3" />
+      </button>
+      <button
+        type="button"
+        onClick={() =>
+          onClick(
+            `https://www.tmdn.org/tmview/#/tmview/results?page=1&pageSize=30&criteria=C&basicSearch=${q}`,
+          )
+        }
+        className="inline-flex items-center gap-1 rounded border border-border/60 px-1.5 py-0.5 text-muted-foreground hover:bg-muted/50 hover:text-foreground"
+        title={`Search TMview for "${name}" — covers US + EU + ~80 offices (also copies name to clipboard)`}
+      >
+        TMview
+        <ExternalLink className="size-3" />
+      </button>
+    </div>
   );
 }
