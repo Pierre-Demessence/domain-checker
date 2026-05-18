@@ -116,3 +116,19 @@ export async function getPriceUsdPerYear(
   }
   return getStaticPrice(lower);
 }
+
+/**
+ * Full TLD → USD/year map for the active pricing source.
+ * One bulk Porkbun fetch (12h cached) merged over the static fallback table,
+ * or just the static table when Porkbun is disabled.
+ */
+export async function getAllPrices(): Promise<Record<string, number>> {
+  const merged: Record<string, number> = { ...STATIC_PRICES_USD_PER_YEAR };
+  if (process.env.PORKBUN_PRICING_ENABLED === "1") {
+    const live = await fetchPorkbunPricing();
+    if (live) {
+      for (const [tld, price] of live) merged[tld] = price;
+    }
+  }
+  return merged;
+}

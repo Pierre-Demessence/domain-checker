@@ -72,18 +72,27 @@ const SUGGESTED_PATTERNS: Array<Pick<Pattern, "prefix" | "suffix" | "tld">> = [
   { prefix: "use", suffix: "", tld: "com" },
 ];
 
-type StatusLike = CheckResult["status"] | "skipped" | "disabled" | "?";
+type StatusLike =
+  | CheckResult["status"]
+  | "skipped"
+  | "too-expensive"
+  | "disabled"
+  | "?";
 
 function statusBadgeClass(status: StatusLike): string {
   switch (status) {
     case "available":
       return "border-transparent bg-emerald-500/15 text-emerald-300 hover:bg-emerald-500/20";
     case "registered":
-      return "border-transparent bg-zinc-500/20 text-zinc-300";
+      return "border-transparent bg-red-500/20 text-red-300";
+    case "too-expensive":
+      return "border-transparent bg-orange-500/20 text-orange-300";
     case "dropping":
       return "border-transparent bg-amber-500/15 text-amber-300";
+    case "rate-limited":
+      return "border-transparent bg-orange-500/25 text-orange-200";
     case "error":
-      return "border-transparent bg-red-500/20 text-red-300";
+      return "border-transparent bg-rose-600/30 text-rose-200";
     case "skipped":
     case "disabled":
     case "?":
@@ -102,6 +111,22 @@ function makePatternId(): string {
   return `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 }
 
+const AUTO_RESUME_THRESHOLD_S = 30;
+
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+function extractTld(domain: string): string {
+  return domain.slice(domain.lastIndexOf(".") + 1);
+}
+
+interface PausedState {
+  resumeAt: number;
+  remaining: string[];
+  retryAfterSeconds: number;
+}
+
 export default function Page() {
   const [namesText, setNamesText] = useState("");
   const [patterns, setPatterns] = useState<Pattern[]>([]);
@@ -114,8 +139,17 @@ export default function Page() {
     errors: number;
     current: string | null;
   } | null>(null);
+  const [paused, setPaused] = useState<PausedState | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [hydrated, setHydrated] = useState(false);
+  const [now, setNow] = useState(() => Date.now());
+
+  // Tick the clock once a second while paused so the countdown UI updates.
+  useEffect(() => {
+    if (!paused) return;
+    const id = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(id);
+  }, [paused]);
 
   useEffect(() => {
     setNamesText(readJson(STORAGE_KEYS.names, ""));
@@ -173,6 +207,30 @@ export default function Page() {
       setSettings((s) => ({ ...s, threshold: maxPossiblePoints }));
     }
   }, [maxPossiblePoints, settings.threshold, hydrated]);
+
+  // Hydrate cached results into the table whenever names/patterns/ttl change,
+  // so the user sees prior runs the moment the page loads without having to
+  // click "Check all" first.
+  useEffect(() => {
+    if (!hydrated) return;
+    const ttlMs = settings.cacheTtlHours * 60 * 60 * 1000;
+    setResults((prev) => {
+      const next = new Map(prev);
+      let changed = false;
+      for (const name of normalizedNames) {
+        for (const pattern of patterns) {
+          const d = expandDomain(name, pattern);
+          if (next.has(d)) continue;
+          const hit = getCachedResult(d, ttlMs);
+          if (hit) {
+            next.set(d, hit);
+            changed = true;
+          }
+        }
+      }
+      return changed ? next : prev;
+    });
+  }, [hydrated, normalizedNames, patterns, settings.cacheTtlHours]);
 
   const effectiveThreshold = Math.min(settings.threshold, maxPossiblePoints);
 
@@ -237,6 +295,128 @@ export default function Page() {
     setPatterns((prev) => prev.filter((p) => p.id !== id));
   }, []);
 
+  const processQueue = useCallback(
+    async (queue: string[], totalContext: { done: number; total: number }) => {
+      setError(null);
+      setRunning(true);
+      setProgress({
+        done: totalContext.done,
+        total: totalContext.total,
+        errors: 0,
+        current: null,
+      });
+
+      // Fire pricing fetch in parallel with the RDAP loop. Result is the
+      // full TLD -> USD/year map (Porkbun if enabled, else static fallback).
+      let pricingMap: Record<string, number> | null = null;
+      const pricingPromise: Promise<Record<string, number>> = fetch(
+        "/api/pricing",
+      )
+        .then((r) => r.json() as Promise<{ prices: Record<string, number> }>)
+        .then((j) => {
+          pricingMap = j.prices;
+          // Backfill prices for any already-resolved `available` entries.
+          setResults((prev) => {
+            const next = new Map(prev);
+            for (const [d, r] of next) {
+              if (r.status === "available" && r.priceUsdPerYear === null) {
+                const price = j.prices[extractTld(d)] ?? null;
+                if (price !== null) {
+                  const updated = { ...r, priceUsdPerYear: price };
+                  next.set(d, updated);
+                  setCachedResult(updated);
+                }
+              }
+            }
+            return next;
+          });
+          return j.prices;
+        })
+        .catch(() => ({}) as Record<string, number>);
+
+      let errorCount = 0;
+
+      try {
+        for (let i = 0; i < queue.length; i++) {
+          const domain = queue[i]!;
+          setProgress((prev) => (prev ? { ...prev, current: domain } : prev));
+
+          let result: CheckResult;
+          try {
+            const response = await fetch("/api/check", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ domain }),
+            });
+            if (!response.ok) throw new Error(`HTTP ${response.status}`);
+            const json = (await response.json()) as { result: CheckResult };
+            if (!json.result) throw new Error("empty response");
+            result = json.result;
+          } catch (e) {
+            const message = e instanceof Error ? e.message : "fetch failed";
+            result = {
+              domain,
+              status: "error",
+              priceUsdPerYear: null,
+              message,
+            };
+          }
+
+          if (result.status === "rate-limited") {
+            const wait = result.retryAfterSeconds ?? 60;
+            if (wait <= AUTO_RESUME_THRESHOLD_S) {
+              setProgress((prev) =>
+                prev
+                  ? { ...prev, current: `${domain} — waiting ${wait}s…` }
+                  : prev,
+              );
+              await sleep(wait * 1000);
+              i--; // retry same domain
+              continue;
+            }
+            setPaused({
+              resumeAt: Date.now() + wait * 1000,
+              remaining: queue.slice(i),
+              retryAfterSeconds: wait,
+            });
+            return;
+          }
+
+          // Enrich `available` results with price from the parallel fetch.
+          if (result.status === "available") {
+            const tld = extractTld(domain);
+            const price =
+              pricingMap?.[tld] ?? (await pricingPromise)[tld] ?? null;
+            result = { ...result, priceUsdPerYear: price };
+          }
+
+          if (result.status === "error") errorCount++;
+
+          setResults((prev) => {
+            const next = new Map(prev);
+            next.set(domain, result);
+            setCachedResult(result);
+            return next;
+          });
+          setProgress((prev) =>
+            prev
+              ? {
+                  ...prev,
+                  done: prev.done + 1,
+                  errors: errorCount,
+                  current: null,
+                }
+              : prev,
+          );
+        }
+        setPaused(null);
+      } finally {
+        setRunning(false);
+      }
+    },
+    [],
+  );
+
   const runCheck = useCallback(async () => {
     setError(null);
     if (normalizedNames.length === 0) {
@@ -285,75 +465,27 @@ export default function Page() {
       return;
     }
 
-    setRunning(true);
-    setProgress({
+    await processQueue(toFetch, {
       done: cached.size,
       total: allDomains.length,
-      errors: 0,
-      current: null,
     });
+  }, [
+    normalizedNames,
+    enabledPatterns,
+    settings.cacheTtlHours,
+    processQueue,
+  ]);
 
-    const CONCURRENCY = 8;
-    let cursor = 0;
-    let errorCount = 0;
-
-    const fetchOne = async (domain: string): Promise<void> => {
-      setProgress((prev) => (prev ? { ...prev, current: domain } : prev));
-      try {
-        const response = await fetch("/api/check", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ domains: [domain] }),
-        });
-        if (!response.ok) throw new Error(`HTTP ${response.status}`);
-        const json = (await response.json()) as { results: CheckResult[] };
-        const result = json.results[0];
-        if (!result) throw new Error("empty response");
-        if (result.status === "error") errorCount++;
-        setResults((prev) => {
-          const next = new Map(prev);
-          next.set(result.domain, result);
-          setCachedResult(result);
-          return next;
-        });
-      } catch (e) {
-        errorCount++;
-        const message = e instanceof Error ? e.message : "fetch failed";
-        const fallback: CheckResult = {
-          domain,
-          status: "error",
-          priceUsdPerYear: null,
-          message,
-        };
-        setResults((prev) => {
-          const next = new Map(prev);
-          next.set(domain, fallback);
-          return next;
-        });
-      } finally {
-        setProgress((prev) =>
-          prev
-            ? { ...prev, done: prev.done + 1, errors: errorCount, current: null }
-            : prev,
-        );
-      }
-    };
-
-    const worker = async (): Promise<void> => {
-      while (cursor < toFetch.length) {
-        const i = cursor++;
-        await fetchOne(toFetch[i]!);
-      }
-    };
-
-    try {
-      await Promise.all(
-        Array.from({ length: Math.min(CONCURRENCY, toFetch.length) }, worker),
-      );
-    } finally {
-      setRunning(false);
-    }
-  }, [normalizedNames, enabledPatterns, settings.cacheTtlHours]);
+  const resumeCheck = useCallback(async () => {
+    if (!paused) return;
+    const remaining = paused.remaining;
+    setPaused(null);
+    const currentProgress = progress;
+    await processQueue(remaining, {
+      done: currentProgress?.done ?? 0,
+      total: currentProgress?.total ?? remaining.length,
+    });
+  }, [paused, progress, processQueue]);
 
   const recheckDomain = useCallback(async (domain: string) => {
     setError(null);
@@ -361,16 +493,31 @@ export default function Page() {
       const response = await fetch("/api/check", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ domains: [domain] }),
+        body: JSON.stringify({ domain }),
       });
       if (!response.ok) throw new Error(`API HTTP ${response.status}`);
-      const json = (await response.json()) as { results: CheckResult[] };
+      const json = (await response.json()) as { result: CheckResult };
+      let result = json.result;
+      if (result.status === "rate-limited") {
+        setError(
+          `Rate-limited by RDAP, retry in ${result.retryAfterSeconds ?? 60}s.`,
+        );
+        return;
+      }
+      if (result.status === "available") {
+        try {
+          const pr = await fetch("/api/pricing");
+          const pj = (await pr.json()) as { prices: Record<string, number> };
+          const price = pj.prices[extractTld(domain)] ?? null;
+          result = { ...result, priceUsdPerYear: price };
+        } catch {
+          // pricing enrichment is best-effort
+        }
+      }
       setResults((prev) => {
         const next = new Map(prev);
-        for (const r of json.results) {
-          next.set(r.domain, r);
-          setCachedResult(r);
-        }
+        next.set(result.domain, result);
+        setCachedResult(result);
         return next;
       });
     } catch (e) {
@@ -426,6 +573,35 @@ export default function Page() {
       {error ? (
         <Alert variant="destructive">
           <AlertDescription>{error}</AlertDescription>
+        </Alert>
+      ) : null}
+
+      {paused ? (
+        <Alert className="border-orange-500/40 bg-orange-500/10 text-orange-200">
+          <AlertDescription className="flex flex-wrap items-center gap-3">
+            <span>
+              RDAP rate-limited.{" "}
+              {Math.max(0, Math.ceil((paused.resumeAt - now) / 1000))}s until
+              retry · {paused.remaining.length} domain
+              {paused.remaining.length === 1 ? "" : "s"} remaining.
+            </span>
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={resumeCheck}
+              disabled={running || now < paused.resumeAt}
+            >
+              Resume now
+            </Button>
+            <Button
+              size="sm"
+              variant="ghost"
+              onClick={() => setPaused(null)}
+              disabled={running}
+            >
+              Cancel
+            </Button>
+          </AlertDescription>
         </Alert>
       ) : null}
 
@@ -635,7 +811,7 @@ export default function Page() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <Button onClick={runCheck} disabled={running}>
+            <Button onClick={runCheck} disabled={running || paused !== null}>
               {running ? "Checking…" : "Check all"}
             </Button>
             <Button
@@ -738,7 +914,7 @@ function ResultRow({
               .map((b) => {
                 const status: StatusLike =
                   b.skippedReason === "price-over-threshold"
-                    ? "skipped"
+                    ? "too-expensive"
                     : (b.result?.status ?? "?");
                 const message =
                   b.result?.status === "error" && b.result.message
@@ -760,9 +936,11 @@ function ResultRow({
             <TableBody>
               {row.breakdown.map((b) => {
                 const cachedAt = getCachedAt(b.domain);
-                const status: StatusLike = b.pattern.enabled
-                  ? (b.result?.status ?? "?")
-                  : "disabled";
+                const status: StatusLike = !b.pattern.enabled
+                  ? "disabled"
+                  : b.skippedReason === "price-over-threshold"
+                    ? "too-expensive"
+                    : (b.result?.status ?? "?");
                 return (
                   <TableRow key={b.pattern.id}>
                     <TableCell className="font-mono">{b.domain}</TableCell>

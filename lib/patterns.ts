@@ -3,6 +3,7 @@ export type DomainStatus =
   | "registered"
   | "dropping"
   | "premium"
+  | "rate-limited"
   | "error";
 
 export interface Pattern {
@@ -20,6 +21,8 @@ export interface CheckResult {
   status: DomainStatus;
   priceUsdPerYear: number | null;
   message?: string;
+  /** When status is "rate-limited", seconds the server asked us to wait. */
+  retryAfterSeconds?: number;
 }
 
 export interface CacheEntry extends CheckResult {

@@ -1,9 +1,8 @@
 import type { CheckResult, DomainStatus } from "./patterns";
-import { getPriceUsdPerYear } from "./pricing";
 
 const RDAP_BASE = "https://rdap.org/domain/";
 const RDAP_TIMEOUT_MS = 8000;
-const RETRY_DELAY_MS = 1000;
+const DEFAULT_RETRY_AFTER_S = 60;
 
 interface RdapResponse {
   objectClassName?: string;
@@ -18,34 +17,52 @@ const DROPPING_STATUSES = new Set([
   "pending restore",
 ]);
 
-async function fetchRdap(domain: string, attempt = 0): Promise<CheckResult> {
+function parseRetryAfter(header: string | null): number {
+  if (!header) return DEFAULT_RETRY_AFTER_S;
+  const asInt = Number.parseInt(header, 10);
+  if (Number.isFinite(asInt) && asInt > 0) return asInt;
+  const asDate = Date.parse(header);
+  if (Number.isFinite(asDate)) {
+    return Math.max(1, Math.ceil((asDate - Date.now()) / 1000));
+  }
+  return DEFAULT_RETRY_AFTER_S;
+}
+
+/**
+ * Single-domain RDAP probe. Returns `rate-limited` on HTTP 429 so the
+ * caller (client pipeline) can decide whether to back off or pause.
+ * Pricing is NOT attached here — it's resolved client-side via /api/pricing.
+ */
+export async function fetchRdap(domain: string): Promise<CheckResult> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), RDAP_TIMEOUT_MS);
   try {
     const response = await fetch(`${RDAP_BASE}${encodeURIComponent(domain)}`, {
       headers: { Accept: "application/rdap+json" },
       signal: controller.signal,
-      // Server-side fetch; no CORS concerns.
       cache: "no-store",
     });
 
-    const tld = domain.slice(domain.lastIndexOf(".") + 1);
-    const priceUsdPerYear = await getPriceUsdPerYear(tld);
-
     if (response.status === 404) {
-      return { domain, status: "available", priceUsdPerYear };
+      return { domain, status: "available", priceUsdPerYear: null };
     }
 
-    if (response.status === 429 && attempt === 0) {
-      await sleep(RETRY_DELAY_MS);
-      return fetchRdap(domain, attempt + 1);
+    if (response.status === 429) {
+      const retryAfterSeconds = parseRetryAfter(response.headers.get("Retry-After"));
+      return {
+        domain,
+        status: "rate-limited",
+        priceUsdPerYear: null,
+        retryAfterSeconds,
+        message: `RDAP rate-limited, retry in ${retryAfterSeconds}s`,
+      };
     }
 
     if (!response.ok) {
       return {
         domain,
         status: "error",
-        priceUsdPerYear,
+        priceUsdPerYear: null,
         message: `RDAP HTTP ${response.status}`,
       };
     }
@@ -60,42 +77,15 @@ async function fetchRdap(domain: string, attempt = 0): Promise<CheckResult> {
       }
     }
 
-    return { domain, status, priceUsdPerYear };
+    return { domain, status, priceUsdPerYear: null };
   } catch (error) {
-    const tld = domain.slice(domain.lastIndexOf(".") + 1);
-    const priceUsdPerYear = await getPriceUsdPerYear(tld);
     return {
       domain,
       status: "error",
-      priceUsdPerYear,
+      priceUsdPerYear: null,
       message: error instanceof Error ? error.message : "Unknown fetch error",
     };
   } finally {
     clearTimeout(timer);
   }
-}
-
-function sleep(ms: number): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, ms));
-}
-
-const CONCURRENCY = 8;
-
-export async function checkDomainsBulk(
-  domains: string[],
-): Promise<CheckResult[]> {
-  const results: CheckResult[] = new Array(domains.length);
-  let cursor = 0;
-
-  async function worker(): Promise<void> {
-    while (cursor < domains.length) {
-      const i = cursor++;
-      const domain = domains[i]!;
-      results[i] = await fetchRdap(domain);
-    }
-  }
-
-  const workers = Array.from({ length: Math.min(CONCURRENCY, domains.length) }, worker);
-  await Promise.all(workers);
-  return results;
 }

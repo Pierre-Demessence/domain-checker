@@ -1,13 +1,11 @@
 import { NextResponse } from "next/server";
 
-import { checkDomainsBulk } from "@/lib/rdap";
 import { isValidDomainLabel } from "@/lib/patterns";
+import { fetchRdap } from "@/lib/rdap";
 
 interface CheckRequest {
-  domains?: unknown;
+  domain?: unknown;
 }
-
-const MAX_DOMAINS_PER_REQUEST = 500;
 
 function validateDomain(input: unknown): string | null {
   if (typeof input !== "string") return null;
@@ -29,30 +27,14 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Invalid JSON" }, { status: 400 });
   }
 
-  if (!Array.isArray(body.domains)) {
+  const domain = validateDomain(body.domain);
+  if (!domain) {
     return NextResponse.json(
-      { error: "Body must be { domains: string[] }" },
+      { error: "Body must be { domain: string }" },
       { status: 400 },
     );
   }
 
-  if (body.domains.length > MAX_DOMAINS_PER_REQUEST) {
-    return NextResponse.json(
-      { error: `Too many domains (max ${MAX_DOMAINS_PER_REQUEST})` },
-      { status: 400 },
-    );
-  }
-
-  const cleaned: string[] = [];
-  for (const candidate of body.domains) {
-    const domain = validateDomain(candidate);
-    if (domain && !cleaned.includes(domain)) cleaned.push(domain);
-  }
-
-  if (cleaned.length === 0) {
-    return NextResponse.json({ results: [] });
-  }
-
-  const results = await checkDomainsBulk(cleaned);
-  return NextResponse.json({ results });
+  const result = await fetchRdap(domain);
+  return NextResponse.json({ result });
 }
