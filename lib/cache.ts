@@ -29,20 +29,42 @@ function writeCache(cache: CacheShape): void {
   }
 }
 
-export function getCachedResult(
-  domain: string,
-  ttlMs: number,
-): CheckResult | null {
+export const CACHE_TTL_MS: Record<CheckResult["status"], number> = {
+  // Registered names rarely free up — re-checking sooner is wasted RDAP.
+  registered: 30 * 24 * 60 * 60 * 1000, // 30 days
+  // Dropping: state can change daily but usually plays out over weeks.
+  dropping: 7 * 24 * 60 * 60 * 1000, // 7 days
+  // Available: someone could grab it any minute, but a manual recheck
+  // is one click away and we'd rather not spam RDAP.
+  available: 7 * 24 * 60 * 60 * 1000, // 7 days
+  // Premium / rate-limited / error: never trust the cache (always re-fetch).
+  premium: 0,
+  "rate-limited": 0,
+  error: 0,
+};
+
+function ttlFor(status: CheckResult["status"]): number {
+  return CACHE_TTL_MS[status] ?? 0;
+}
+
+export function getCachedResult(domain: string): CheckResult | null {
   const cache = readCache();
   const entry = cache[domain];
   if (!entry) return null;
+  const ttlMs = ttlFor(entry.status);
+  if (ttlMs <= 0) return null;
   if (Date.now() - entry.checkedAt > ttlMs) return null;
-  return { domain: entry.domain, status: entry.status, priceUsdPerYear: entry.priceUsdPerYear, message: entry.message };
+  return {
+    domain: entry.domain,
+    status: entry.status,
+    priceUsdPerYear: entry.priceUsdPerYear,
+    message: entry.message,
+  };
 }
 
 export function setCachedResult(result: CheckResult): void {
-  // Don't cache transient errors; let the user retry.
-  if (result.status === "error") return;
+  // Don't cache transient / never-cacheable statuses.
+  if (CACHE_TTL_MS[result.status] <= 0) return;
   const cache = readCache();
   cache[result.domain] = { ...result, checkedAt: Date.now() };
   writeCache(cache);

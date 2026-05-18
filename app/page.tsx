@@ -15,13 +15,6 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import {
   Table,
   TableBody,
   TableCell,
@@ -52,13 +45,11 @@ import { cn } from "@/lib/utils";
 interface Settings {
   threshold: number;
   maxPriceUsdPerYear: number;
-  cacheTtlHours: number;
 }
 
 const DEFAULT_SETTINGS: Settings = {
   threshold: 1,
   maxPriceUsdPerYear: 0,
-  cacheTtlHours: 24,
 };
 
 const SUGGESTED_PATTERNS: Array<Pick<Pattern, "prefix" | "suffix" | "tld">> = [
@@ -208,12 +199,11 @@ export default function Page() {
     }
   }, [maxPossiblePoints, settings.threshold, hydrated]);
 
-  // Hydrate cached results into the table whenever names/patterns/ttl change,
+  // Hydrate cached results into the table whenever names/patterns change,
   // so the user sees prior runs the moment the page loads without having to
   // click "Check all" first.
   useEffect(() => {
     if (!hydrated) return;
-    const ttlMs = settings.cacheTtlHours * 60 * 60 * 1000;
     setResults((prev) => {
       const next = new Map(prev);
       let changed = false;
@@ -221,7 +211,7 @@ export default function Page() {
         for (const pattern of patterns) {
           const d = expandDomain(name, pattern);
           if (next.has(d)) continue;
-          const hit = getCachedResult(d, ttlMs);
+          const hit = getCachedResult(d);
           if (hit) {
             next.set(d, hit);
             changed = true;
@@ -230,7 +220,7 @@ export default function Page() {
       }
       return changed ? next : prev;
     });
-  }, [hydrated, normalizedNames, patterns, settings.cacheTtlHours]);
+  }, [hydrated, normalizedNames, patterns]);
 
   const effectiveThreshold = Math.min(settings.threshold, maxPossiblePoints);
 
@@ -428,7 +418,6 @@ export default function Page() {
       return;
     }
 
-    const ttlMs = settings.cacheTtlHours * 60 * 60 * 1000;
     const allDomains: string[] = [];
     const seen = new Set<string>();
     for (const name of normalizedNames) {
@@ -444,7 +433,7 @@ export default function Page() {
     const cached = new Map<string, CheckResult>();
     const toFetch: string[] = [];
     for (const domain of allDomains) {
-      const hit = getCachedResult(domain, ttlMs);
+      const hit = getCachedResult(domain);
       if (hit) cached.set(domain, hit);
       else toFetch.push(domain);
     }
@@ -472,7 +461,6 @@ export default function Page() {
   }, [
     normalizedNames,
     enabledPatterns,
-    settings.cacheTtlHours,
     processQueue,
   ]);
 
@@ -788,25 +776,6 @@ export default function Page() {
                   }))
                 }
               />
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="cacheTtl">Cache TTL</Label>
-              <Select
-                value={String(settings.cacheTtlHours)}
-                onValueChange={(v) =>
-                  setSettings((s) => ({ ...s, cacheTtlHours: Number(v) }))
-                }
-              >
-                <SelectTrigger id="cacheTtl">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="1">1 hour</SelectItem>
-                  <SelectItem value="6">6 hours</SelectItem>
-                  <SelectItem value="24">24 hours</SelectItem>
-                  <SelectItem value="168">7 days</SelectItem>
-                </SelectContent>
-              </Select>
             </div>
           </div>
 
