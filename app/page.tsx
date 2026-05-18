@@ -848,31 +848,85 @@ export default function Page() {
         <CardHeader>
           <CardTitle>Results ({scored.length})</CardTitle>
         </CardHeader>
-        <CardContent>
+        <CardContent className="space-y-4">
           {scored.length === 0 ? (
             <p className="text-sm text-muted-foreground">
               Add names + patterns and click <strong>Check all</strong>.
             </p>
           ) : (
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Name</TableHead>
-                  <TableHead className="w-32">Score</TableHead>
-                  <TableHead>Patterns</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {scored.map((row) => (
-                  <ResultRow
-                    key={row.name}
-                    row={row}
-                    threshold={effectiveThreshold}
-                    onRecheck={recheckDomain}
-                  />
-                ))}
-              </TableBody>
-            </Table>
+            (() => {
+              const passes = scored.filter((r) => r.passes);
+              const fails = scored.filter((r) => !r.passes);
+              return (
+                <>
+                  <details open className="group">
+                    <summary className="cursor-pointer select-none text-sm font-medium text-emerald-300 marker:text-emerald-300">
+                      Passes ({passes.length})
+                    </summary>
+                    <div className="mt-3">
+                      {passes.length === 0 ? (
+                        <p className="text-sm text-muted-foreground">
+                          No names meet the threshold yet.
+                        </p>
+                      ) : (
+                        <Table>
+                          <TableHeader>
+                            <TableRow>
+                              <TableHead>Name</TableHead>
+                              <TableHead className="w-32">Score</TableHead>
+                              <TableHead>Patterns</TableHead>
+                            </TableRow>
+                          </TableHeader>
+                          <TableBody>
+                            {passes.map((row) => (
+                              <ResultRow
+                                key={row.name}
+                                row={row}
+                                threshold={effectiveThreshold}
+                                onRecheck={recheckDomain}
+                              />
+                            ))}
+                          </TableBody>
+                        </Table>
+                      )}
+                    </div>
+                  </details>
+
+                  <details className="group">
+                    <summary className="cursor-pointer select-none text-sm font-medium text-muted-foreground">
+                      Below threshold ({fails.length})
+                    </summary>
+                    <div className="mt-3">
+                      {fails.length === 0 ? (
+                        <p className="text-sm text-muted-foreground">
+                          Nothing below threshold.
+                        </p>
+                      ) : (
+                        <Table>
+                          <TableHeader>
+                            <TableRow>
+                              <TableHead>Name</TableHead>
+                              <TableHead className="w-32">Score</TableHead>
+                              <TableHead>Patterns</TableHead>
+                            </TableRow>
+                          </TableHeader>
+                          <TableBody>
+                            {fails.map((row) => (
+                              <ResultRow
+                                key={row.name}
+                                row={row}
+                                threshold={effectiveThreshold}
+                                onRecheck={recheckDomain}
+                              />
+                            ))}
+                          </TableBody>
+                        </Table>
+                      )}
+                    </div>
+                  </details>
+                </>
+              );
+            })()
           )}
         </CardContent>
       </Card>
