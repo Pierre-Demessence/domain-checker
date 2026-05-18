@@ -25,8 +25,10 @@ pnpm dev
 
 ## Optional live pricing
 
-Copy `.env.local.example` to `.env.local` and fill in keys. Without keys the
-tool falls back to the static price table in `lib/pricing.ts`.
+Copy `.env.local.example` to `.env.local` and set `PORKBUN_PRICING_ENABLED=1`
+to fetch current renewal prices from Porkbun's free, unauthenticated pricing
+endpoint (cached in-process for 12h). Without it, the tool falls back to the
+static price table in `lib/pricing.ts`.
 
 ## Trust model
 

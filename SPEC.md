@@ -55,20 +55,21 @@ keys stay in `.env.local`.
   requests + a 100ms inter-request delay per domain (chunked).
 - **Cost**: free, no key.
 
-### 3.2 Pricing (optional, requires API key)
+### 3.2 Pricing (optional)
 
 - Endpoint: Domainr Status API via RapidAPI
   (`https://domainr.p.rapidapi.com/v2/status?domain=…`) — returns
   availability + premium-domain flag, but **not actual price**.
-- For real prices: Namecheap API (`namecheap.users.getPricing`) — free with
-  a Namecheap account, returns per-TLD wholesale + retail. Requires API key,
-  IP allowlist, and a $50 account balance to enable. Reasonable for
-  long-term personal use.
+- For real prices: **Porkbun** (free, no auth, no account):
+  `POST https://api.porkbun.com/api/json/v3/pricing/get` returns
+  registration/renewal/transfer for every TLD they sell. Enabled via
+  `PORKBUN_PRICING_ENABLED=1`. Result cached in-process for 12h.
 - v1 ships with a **static per-TLD price table** seeded with at-cost pricing
-  from Cloudflare Registrar (cheapest in the industry). User can override
+  from Cloudflare Registrar (cheapest in the industry). Used as the fallback
+  when Porkbun is disabled or the live fetch fails. User can override
   per-pattern in the UI.
 - A `max $/yr` threshold filter operates on whichever pricing is available
-  (static table by default, Namecheap-live if `NAMECHEAP_API_KEY` is set).
+  (static table by default, Porkbun-live if `PORKBUN_PRICING_ENABLED=1`).
 - Premium-domain detection (`.app` / `.io` / `.ai` short names cost
   $200–$10000/yr): if Domainr is enabled, we use its `premium` flag; without
   it, we display a warning for any short (≤5 char) name on a premium-prone
@@ -232,7 +233,7 @@ tools/domain-checker/
 ├── package.json               ← own deps (next, react, typescript)
 ├── tsconfig.json
 ├── next.config.ts
-├── .env.local.example         ← documents NAMECHEAP_API_KEY etc.
+├── .env.local.example         ← documents PORKBUN_PRICING_ENABLED etc.
 ├── .gitignore
 ├── app/
 │   ├── layout.tsx
@@ -243,7 +244,7 @@ tools/domain-checker/
 │           └── route.ts       ← POST { domains: [] } → RDAP results
 └── lib/
     ├── rdap.ts                ← server-side RDAP client
-    ├── pricing.ts             ← static table + optional Namecheap fetch
+    ├── pricing.ts             ← static table + optional Porkbun fetch
     ├── patterns.ts            ← Pattern type, expansion helpers
     ├── scoring.ts             ← pure scoring functions
     └── cache.ts               ← localStorage read/write with TTL
@@ -257,8 +258,8 @@ tools/domain-checker/
 - **Concurrency**: API route processes domains with `p-limit`-style
   bounded parallelism (8 concurrent RDAP requests).
 - **Env vars** (all optional):
-  - `NAMECHEAP_API_KEY`, `NAMECHEAP_API_USER`, `NAMECHEAP_CLIENT_IP` —
-    enable live pricing. Without them, static price table is used.
+  - `PORKBUN_PRICING_ENABLED=1` — enable free live pricing via Porkbun
+    (no key required). Without it, the static price table is used.
   - `RAPIDAPI_KEY` — enable Domainr premium-flag detection.
 
 ## 8. Edge cases & failure modes

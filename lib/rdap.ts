@@ -1,5 +1,5 @@
 import type { CheckResult, DomainStatus } from "./patterns";
-import { getStaticPrice } from "./pricing";
+import { getPriceUsdPerYear } from "./pricing";
 
 const RDAP_BASE = "https://rdap.org/domain/";
 const RDAP_TIMEOUT_MS = 8000;
@@ -30,7 +30,7 @@ async function fetchRdap(domain: string, attempt = 0): Promise<CheckResult> {
     });
 
     const tld = domain.slice(domain.lastIndexOf(".") + 1);
-    const priceUsdPerYear = getStaticPrice(tld);
+    const priceUsdPerYear = await getPriceUsdPerYear(tld);
 
     if (response.status === 404) {
       return { domain, status: "available", priceUsdPerYear };
@@ -63,7 +63,7 @@ async function fetchRdap(domain: string, attempt = 0): Promise<CheckResult> {
     return { domain, status, priceUsdPerYear };
   } catch (error) {
     const tld = domain.slice(domain.lastIndexOf(".") + 1);
-    const priceUsdPerYear = getStaticPrice(tld);
+    const priceUsdPerYear = await getPriceUsdPerYear(tld);
     return {
       domain,
       status: "error",
