@@ -1036,10 +1036,10 @@ export default function Page() {
                           No names meet the threshold yet.
                         </p>
                       ) : (
-                        <Table>
+                        <Table className="table-fixed">
                           <TableHeader>
                             <TableRow>
-                              <TableHead>Name</TableHead>
+                              <TableHead className="w-48">Name</TableHead>
                               <TableHead className="w-32">Score</TableHead>
                               <TableHead>Patterns</TableHead>
                               <TableHead className="w-48">Trademark</TableHead>
@@ -1071,10 +1071,10 @@ export default function Page() {
                           Nothing below threshold.
                         </p>
                       ) : (
-                        <Table>
+                        <Table className="table-fixed">
                           <TableHeader>
                             <TableRow>
-                              <TableHead>Name</TableHead>
+                              <TableHead className="w-48">Name</TableHead>
                               <TableHead className="w-32">Score</TableHead>
                               <TableHead>Patterns</TableHead>
                             </TableRow>
