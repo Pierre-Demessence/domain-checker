@@ -31,6 +31,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Textarea } from "@/components/ui/textarea";
+import { ScoreHistogram } from "@/components/score-histogram";
 import {
   getCachedAt,
   getCachedResult,
@@ -1074,8 +1075,70 @@ export default function Page() {
             (() => {
               const passes = scored.filter((r) => r.passes);
               const fails = scored.filter((r) => !r.passes);
+              const isUnchecked = (r: ScoredName) =>
+                r.breakdown.every(
+                  (b) => !b.pattern.enabled || b.result === null,
+                );
+              const unchecked = scored.filter(isUnchecked).length;
+              const nearMiss = fails.filter(
+                (r) =>
+                  !isUnchecked(r) &&
+                  r.total > 0 &&
+                  r.total >= effectiveThreshold - 1,
+              ).length;
+              const hopeless = fails.length - unchecked - nearMiss;
+              // Histogram bucketed by exact score 0..maxPossible.
+              const maxScore = scored.reduce(
+                (m, r) => Math.max(m, r.maxPossible),
+                0,
+              );
+              const buckets = new Array<number>(maxScore + 1).fill(0);
+              for (const r of scored) {
+                if (isUnchecked(r)) continue;
+                const i = Math.min(r.total, maxScore);
+                buckets[i] = (buckets[i] ?? 0) + 1;
+              }
+              const totalChecked = buckets.reduce((s, c) => s + c, 0);
               return (
                 <>
+                  <div className="rounded-md border border-border/40 bg-muted/20 p-3">
+                    <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                      <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 text-xs">
+                        <span className="text-sm font-medium">
+                          {scored.length} name
+                          {scored.length === 1 ? "" : "s"}
+                        </span>
+                        <span className="text-emerald-300">
+                          {passes.length} pass (≥ {effectiveThreshold} pt
+                          {effectiveThreshold === 1 ? "" : "s"})
+                        </span>
+                        {nearMiss > 0 ? (
+                          <span className="text-amber-300">
+                            {nearMiss} near-miss (≥ {effectiveThreshold - 1} pt
+                            {effectiveThreshold - 1 === 1 ? "" : "s"})
+                          </span>
+                        ) : null}
+                        {hopeless > 0 ? (
+                          <span className="text-muted-foreground">
+                            {hopeless} below
+                          </span>
+                        ) : null}
+                        {unchecked > 0 ? (
+                          <span className="text-muted-foreground">
+                            {unchecked} unchecked
+                          </span>
+                        ) : null}
+                      </div>
+                      {maxScore > 0 && totalChecked > 0 ? (
+                        <div className="w-full max-w-xs sm:w-64">
+                          <ScoreHistogram
+                            buckets={buckets}
+                            threshold={effectiveThreshold}
+                          />
+                        </div>
+                      ) : null}
+                    </div>
+                  </div>
                   <details open className="group">
                     <summary className="cursor-pointer select-none text-sm font-medium text-emerald-300 marker:text-emerald-300">
                       Passes ({passes.length})
