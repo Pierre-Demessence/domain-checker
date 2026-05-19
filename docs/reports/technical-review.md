@@ -54,7 +54,7 @@ Mutating via `new Map(prev)` works but obscures intent. Either:
 
 ## 2. Types
 
-### 2.1 Unused `"premium"` variant
+### ✅ 2.1 Unused `"premium"` variant
 
 `lib/patterns.ts` `DomainStatus` includes `"premium"` but `lib/rdap.ts`
 never returns it (Domainr integration was never wired up — removed in

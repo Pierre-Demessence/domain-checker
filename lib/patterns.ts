@@ -2,7 +2,6 @@ export type DomainStatus =
   | "available"
   | "registered"
   | "dropping"
-  | "premium"
   | "rate-limited"
   | "error";
 

@@ -37,8 +37,7 @@ export const CACHE_TTL_MS: Record<CheckResult["status"], number> = {
   // Available: someone could grab it any minute, but a manual recheck
   // is one click away and we'd rather not spam RDAP.
   available: 7 * 24 * 60 * 60 * 1000, // 7 days
-  // Premium / rate-limited / error: never trust the cache (always re-fetch).
-  premium: 0,
+  // Rate-limited / error: never trust the cache (always re-fetch).
   "rate-limited": 0,
   error: 0,
 };
