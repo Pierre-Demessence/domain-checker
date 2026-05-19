@@ -60,14 +60,14 @@ created row) and scroll it into view.
 
 ## 2. Names input
 
-### 2.1 200 names is the silent cap
+### ✅ 2.1 200 names is the silent cap
 
 **Impact: low · Effort: XS**
 
 `normalizedNames.slice(0, 200)` truncates without telling the user.
 Show "showing 200 of 247 — paste fewer or split into batches" inline.
 
-### 2.2 Invalid lines disappear silently
+### ✅ 2.2 Invalid lines disappear silently
 
 **Impact: med · Effort: S**
 
@@ -86,7 +86,7 @@ commas/tabs/semicolons and offer "Split into lines?".
 
 ## 3. Results table
 
-### 3.1 No score histogram / summary
+### ✅ 3.1 No score histogram / summary
 
 **Impact: high · Effort: S**
 
