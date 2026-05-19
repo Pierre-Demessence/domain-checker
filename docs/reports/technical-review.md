@@ -6,7 +6,7 @@ nothing here is "rewrite the world".
 
 ## 1. Code organization
 
-### 1.1 `app/page.tsx` is 1196 lines
+### ✅ 1.1 `app/page.tsx` is 1196 lines
 
 The single file holds:
 
@@ -265,7 +265,7 @@ where the user wants a clean slate.
 | P0       | XS     | Drop unused `"premium"` status (§2.1)                   |
 | P0       | S      | Add ESLint + Prettier + Vitest baseline (§3.1)          |
 | P0       | S      | Fix README/SPEC vs. code drift (§3.2)                   |
-| P1       | M      | Split `page.tsx` into components + `lib/check-queue.ts` |
+| P1       | M      | ✅ Split `page.tsx` into components + `lib/check-queue.ts` |
 | P1       | S      | Discriminated-union `CheckResult` (§2.3)                |
 | P1       | M      | Bounded concurrency in `processQueue` (§4.1)            |
 | P1       | XS     | Localhost-only guard on API routes (§4.2)               |
