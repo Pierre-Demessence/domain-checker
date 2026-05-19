@@ -6,12 +6,7 @@ import { ChevronDown, ChevronRight, ExternalLink } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -337,14 +332,11 @@ export default function Page() {
     [],
   );
 
-  const updatePattern = useCallback(
-    (id: string, partial: Partial<Pattern>) => {
-      setPatterns((prev) =>
-        prev.map((p) => (p.id === id ? { ...p, ...partial } : p)),
-      );
-    },
-    [],
-  );
+  const updatePattern = useCallback((id: string, partial: Partial<Pattern>) => {
+    setPatterns((prev) =>
+      prev.map((p) => (p.id === id ? { ...p, ...partial } : p)),
+    );
+  }, []);
 
   const removePattern = useCallback((id: string) => {
     setPatterns((prev) => prev.filter((p) => p.id !== id));
@@ -523,11 +515,7 @@ export default function Page() {
       done: cached.size,
       total: allDomains.length,
     });
-  }, [
-    normalizedNames,
-    enabledPatterns,
-    processQueue,
-  ]);
+  }, [normalizedNames, enabledPatterns, processQueue]);
 
   const resumeCheck = useCallback(async () => {
     if (!paused) return;
@@ -552,7 +540,9 @@ export default function Page() {
           return true;
       }
     };
-    const matchesDomain = (status: CheckResult["status"] | undefined): boolean => {
+    const matchesDomain = (
+      status: CheckResult["status"] | undefined,
+    ): boolean => {
       if (!status) return false; // never-checked rows: skip (use Check all)
       switch (domainStatusFilter) {
         case "available":
@@ -652,16 +642,20 @@ export default function Page() {
   const suggestionsLeft = SUGGESTED_PATTERNS.filter(
     (s) =>
       !patterns.some(
-        (p) => p.prefix === s.prefix && p.suffix === s.suffix && p.tld === s.tld,
+        (p) =>
+          p.prefix === s.prefix && p.suffix === s.suffix && p.tld === s.tld,
       ),
   );
 
   return (
     <main className="mx-auto max-w-6xl space-y-6 p-6">
       <header className="space-y-1">
-        <h1 className="text-2xl font-semibold tracking-tight">Domain Checker</h1>
-        <p className="text-sm text-muted-foreground">
-          Paste candidate names, configure patterns, check availability via RDAP.
+        <h1 className="text-2xl font-semibold tracking-tight">
+          Domain Checker
+        </h1>
+        <p className="text-muted-foreground text-sm">
+          Paste candidate names, configure patterns, check availability via
+          RDAP.
         </p>
       </header>
 
@@ -729,19 +723,18 @@ export default function Page() {
               rows={8}
               className="max-h-64 resize-y overflow-y-auto font-mono"
             />
-            <p className="text-xs text-muted-foreground">
+            <p className="text-muted-foreground text-xs">
               One per line. Max {NAMES_CAP}. ASCII letters, digits, hyphens
               only.
             </p>
             {nameParse.truncated > 0 ? (
               <p className="text-xs text-amber-300">
-                Showing {NAMES_CAP} of{" "}
-                {NAMES_CAP + nameParse.truncated} valid names —{" "}
-                {nameParse.truncated} ignored beyond the cap.
+                Showing {NAMES_CAP} of {NAMES_CAP + nameParse.truncated} valid
+                names — {nameParse.truncated} ignored beyond the cap.
               </p>
             ) : null}
             {nameParse.duplicates > 0 ? (
-              <p className="text-xs text-muted-foreground">
+              <p className="text-muted-foreground text-xs">
                 {nameParse.duplicates} duplicate
                 {nameParse.duplicates === 1 ? "" : "s"} ignored.
               </p>
@@ -752,7 +745,7 @@ export default function Page() {
                   {nameParse.invalid.length} invalid line
                   {nameParse.invalid.length === 1 ? "" : "s"} ignored
                 </summary>
-                <ul className="mt-1 ml-4 list-disc font-mono text-muted-foreground">
+                <ul className="text-muted-foreground mt-1 ml-4 list-disc font-mono">
                   {nameParse.invalid.slice(0, 50).map((line, i) => (
                     <li key={i}>{line}</li>
                   ))}
@@ -790,119 +783,119 @@ export default function Page() {
         {settings.collapsed.patterns ? null : (
           <CardContent className="space-y-4">
             {patterns.length === 0 ? (
-            <p className="text-sm text-muted-foreground">
-              No patterns yet. Add one or pick a suggestion below.
-            </p>
-          ) : (
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead className="w-12">On</TableHead>
-                  <TableHead>Prefix</TableHead>
-                  <TableHead className="w-16">name</TableHead>
-                  <TableHead>Suffix</TableHead>
-                  <TableHead className="w-24">TLD</TableHead>
-                  <TableHead className="w-24">Points</TableHead>
-                  <TableHead>Preview</TableHead>
-                  <TableHead className="w-12" />
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {patterns.map((p) => (
-                  <TableRow key={p.id}>
-                    <TableCell>
-                      <Checkbox
-                        checked={p.enabled}
-                        onCheckedChange={(v) =>
-                          updatePattern(p.id, { enabled: v === true })
-                        }
-                      />
-                    </TableCell>
-                    <TableCell>
-                      <Input
-                        value={p.prefix}
-                        onChange={(e) =>
-                          updatePattern(p.id, { prefix: e.target.value })
-                        }
-                      />
-                    </TableCell>
-                    <TableCell className="text-muted-foreground italic">
-                      name
-                    </TableCell>
-                    <TableCell>
-                      <Input
-                        value={p.suffix}
-                        onChange={(e) =>
-                          updatePattern(p.id, { suffix: e.target.value })
-                        }
-                      />
-                    </TableCell>
-                    <TableCell>
-                      <Input
-                        value={p.tld}
-                        onChange={(e) =>
-                          updatePattern(p.id, {
-                            tld: e.target.value.replace(/^\.+/, ""),
-                          })
-                        }
-                        placeholder="com"
-                      />
-                    </TableCell>
-                    <TableCell>
-                      <Input
-                        type="number"
-                        value={p.points}
-                        min={0}
-                        onChange={(e) =>
-                          updatePattern(p.id, {
-                            points: Number(e.target.value) || 0,
-                          })
-                        }
-                      />
-                    </TableCell>
-                    <TableCell className="font-mono text-xs text-muted-foreground">
-                      {patternLabel(p)}
-                    </TableCell>
-                    <TableCell>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        onClick={() => removePattern(p.id)}
-                        aria-label="Remove pattern"
-                      >
-                        ×
-                      </Button>
-                    </TableCell>
+              <p className="text-muted-foreground text-sm">
+                No patterns yet. Add one or pick a suggestion below.
+              </p>
+            ) : (
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead className="w-12">On</TableHead>
+                    <TableHead>Prefix</TableHead>
+                    <TableHead className="w-16">name</TableHead>
+                    <TableHead>Suffix</TableHead>
+                    <TableHead className="w-24">TLD</TableHead>
+                    <TableHead className="w-24">Points</TableHead>
+                    <TableHead>Preview</TableHead>
+                    <TableHead className="w-12" />
                   </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          )}
+                </TableHeader>
+                <TableBody>
+                  {patterns.map((p) => (
+                    <TableRow key={p.id}>
+                      <TableCell>
+                        <Checkbox
+                          checked={p.enabled}
+                          onCheckedChange={(v) =>
+                            updatePattern(p.id, { enabled: v === true })
+                          }
+                        />
+                      </TableCell>
+                      <TableCell>
+                        <Input
+                          value={p.prefix}
+                          onChange={(e) =>
+                            updatePattern(p.id, { prefix: e.target.value })
+                          }
+                        />
+                      </TableCell>
+                      <TableCell className="text-muted-foreground italic">
+                        name
+                      </TableCell>
+                      <TableCell>
+                        <Input
+                          value={p.suffix}
+                          onChange={(e) =>
+                            updatePattern(p.id, { suffix: e.target.value })
+                          }
+                        />
+                      </TableCell>
+                      <TableCell>
+                        <Input
+                          value={p.tld}
+                          onChange={(e) =>
+                            updatePattern(p.id, {
+                              tld: e.target.value.replace(/^\.+/, ""),
+                            })
+                          }
+                          placeholder="com"
+                        />
+                      </TableCell>
+                      <TableCell>
+                        <Input
+                          type="number"
+                          value={p.points}
+                          min={0}
+                          onChange={(e) =>
+                            updatePattern(p.id, {
+                              points: Number(e.target.value) || 0,
+                            })
+                          }
+                        />
+                      </TableCell>
+                      <TableCell className="text-muted-foreground font-mono text-xs">
+                        {patternLabel(p)}
+                      </TableCell>
+                      <TableCell>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          onClick={() => removePattern(p.id)}
+                          aria-label="Remove pattern"
+                        >
+                          ×
+                        </Button>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            )}
 
-          <div className="flex flex-wrap items-center gap-2">
-            <Button onClick={addPattern}>+ Add pattern</Button>
-          </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <Button onClick={addPattern}>+ Add pattern</Button>
+            </div>
 
-          {suggestionsLeft.length > 0 ? (
-            <details className="group">
-              <summary className="cursor-pointer text-sm text-muted-foreground select-none">
-                Suggested patterns
-              </summary>
-              <div className="mt-2 flex flex-wrap gap-2">
-                {suggestionsLeft.map((s, i) => (
-                  <Button
-                    key={i}
-                    variant="outline"
-                    size="sm"
-                    onClick={() => addSuggested(s)}
-                  >
-                    + {patternLabel(s)}
-                  </Button>
-                ))}
-              </div>
-            </details>
-          ) : null}
-        </CardContent>
+            {suggestionsLeft.length > 0 ? (
+              <details className="group">
+                <summary className="text-muted-foreground cursor-pointer text-sm select-none">
+                  Suggested patterns
+                </summary>
+                <div className="mt-2 flex flex-wrap gap-2">
+                  {suggestionsLeft.map((s, i) => (
+                    <Button
+                      key={i}
+                      variant="outline"
+                      size="sm"
+                      onClick={() => addSuggested(s)}
+                    >
+                      + {patternLabel(s)}
+                    </Button>
+                  ))}
+                </div>
+              </details>
+            ) : null}
+          </CardContent>
         )}
       </Card>
 
@@ -952,7 +945,9 @@ export default function Page() {
                 />
               </div>
               <div className="space-y-1.5">
-                <Label htmlFor="maxPrice">Max price USD/yr (0 = no limit)</Label>
+                <Label htmlFor="maxPrice">
+                  Max price USD/yr (0 = no limit)
+                </Label>
                 <Input
                   id="maxPrice"
                   type="number"
@@ -992,88 +987,88 @@ export default function Page() {
         </CardHeader>
         {settings.collapsed.actions ? null : (
           <CardContent className="space-y-4">
-          <div className="flex flex-wrap items-center gap-2">
-            <Button onClick={runCheck} disabled={running || paused !== null}>
-              {running ? "Checking…" : "Check all"}
-            </Button>
-            <Button
-              variant="outline"
-              onClick={copyMarkdown}
-              disabled={scored.length === 0}
-            >
-              Copy as Markdown
-            </Button>
-            <Button
-              variant="destructive"
-              onClick={() => {
-                clearCache();
-                setResults(new Map());
-                setProgress(null);
-              }}
-            >
-              Clear cache
-            </Button>
-            {progress ? (
-              <span className="text-xs text-muted-foreground">
-                {progress.done} / {progress.total} domains
-                {progress.errors > 0
-                  ? ` · ${progress.errors} error${progress.errors === 1 ? "" : "s"}`
-                  : ""}
-                {progress.current ? ` · ${progress.current}…` : ""}
-              </span>
-            ) : null}
-          </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <Button onClick={runCheck} disabled={running || paused !== null}>
+                {running ? "Checking…" : "Check all"}
+              </Button>
+              <Button
+                variant="outline"
+                onClick={copyMarkdown}
+                disabled={scored.length === 0}
+              >
+                Copy as Markdown
+              </Button>
+              <Button
+                variant="destructive"
+                onClick={() => {
+                  clearCache();
+                  setResults(new Map());
+                  setProgress(null);
+                }}
+              >
+                Clear cache
+              </Button>
+              {progress ? (
+                <span className="text-muted-foreground text-xs">
+                  {progress.done} / {progress.total} domains
+                  {progress.errors > 0
+                    ? ` · ${progress.errors} error${progress.errors === 1 ? "" : "s"}`
+                    : ""}
+                  {progress.current ? ` · ${progress.current}…` : ""}
+                </span>
+              ) : null}
+            </div>
 
-          <div className="flex flex-wrap items-end gap-2 border-t border-border/50 pt-4">
-            <div className="space-y-1.5">
-              <Label htmlFor="nameStatusFilter" className="text-xs">
-                Name status
-              </Label>
-              <Select
-                value={nameStatusFilter}
-                onValueChange={(v) =>
-                  setNameStatusFilter(v as typeof nameStatusFilter)
-                }
+            <div className="border-border/50 flex flex-wrap items-end gap-2 border-t pt-4">
+              <div className="space-y-1.5">
+                <Label htmlFor="nameStatusFilter" className="text-xs">
+                  Name status
+                </Label>
+                <Select
+                  value={nameStatusFilter}
+                  onValueChange={(v) =>
+                    setNameStatusFilter(v as typeof nameStatusFilter)
+                  }
+                >
+                  <SelectTrigger id="nameStatusFilter" className="w-40">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="passing">Passing</SelectItem>
+                    <SelectItem value="not-passing">Not passing</SelectItem>
+                    <SelectItem value="all">All</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="domainStatusFilter" className="text-xs">
+                  Domain status
+                </Label>
+                <Select
+                  value={domainStatusFilter}
+                  onValueChange={(v) =>
+                    setDomainStatusFilter(v as typeof domainStatusFilter)
+                  }
+                >
+                  <SelectTrigger id="domainStatusFilter" className="w-40">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="available">Available</SelectItem>
+                    <SelectItem value="unavailable">Unavailable</SelectItem>
+                    <SelectItem value="all">All</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <Button
+                variant="secondary"
+                onClick={forceRecheck}
+                disabled={running || paused !== null || scored.length === 0}
               >
-                <SelectTrigger id="nameStatusFilter" className="w-40">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="passing">Passing</SelectItem>
-                  <SelectItem value="not-passing">Not passing</SelectItem>
-                  <SelectItem value="all">All</SelectItem>
-                </SelectContent>
-              </Select>
+                Force re-check
+              </Button>
             </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="domainStatusFilter" className="text-xs">
-                Domain status
-              </Label>
-              <Select
-                value={domainStatusFilter}
-                onValueChange={(v) =>
-                  setDomainStatusFilter(v as typeof domainStatusFilter)
-                }
-              >
-                <SelectTrigger id="domainStatusFilter" className="w-40">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="available">Available</SelectItem>
-                  <SelectItem value="unavailable">Unavailable</SelectItem>
-                  <SelectItem value="all">All</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-            <Button
-              variant="secondary"
-              onClick={forceRecheck}
-              disabled={running || paused !== null || scored.length === 0}
-            >
-              Force re-check
-            </Button>
-          </div>
-        </CardContent>
+          </CardContent>
         )}
       </Card>
 
@@ -1083,7 +1078,7 @@ export default function Page() {
         </CardHeader>
         <CardContent className="space-y-4">
           {scored.length === 0 ? (
-            <p className="text-sm text-muted-foreground">
+            <p className="text-muted-foreground text-sm">
               Add names + patterns and click <strong>Check all</strong>.
             </p>
           ) : (
@@ -1116,7 +1111,7 @@ export default function Page() {
               const totalChecked = buckets.reduce((s, c) => s + c, 0);
               return (
                 <>
-                  <div className="rounded-md border border-border/40 bg-muted/20 p-3">
+                  <div className="border-border/40 bg-muted/20 rounded-md border p-3">
                     <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                       <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 text-xs">
                         <span className="text-sm font-medium">
@@ -1155,12 +1150,12 @@ export default function Page() {
                     </div>
                   </div>
                   <details open className="group">
-                    <summary className="cursor-pointer select-none text-sm font-medium text-emerald-300 marker:text-emerald-300">
+                    <summary className="cursor-pointer text-sm font-medium text-emerald-300 select-none marker:text-emerald-300">
                       Passes ({passes.length})
                     </summary>
                     <div className="mt-3">
                       {passes.length === 0 ? (
-                        <p className="text-sm text-muted-foreground">
+                        <p className="text-muted-foreground text-sm">
                           No names meet the threshold yet.
                         </p>
                       ) : (
@@ -1190,12 +1185,12 @@ export default function Page() {
                   </details>
 
                   <details className="group">
-                    <summary className="cursor-pointer select-none text-sm font-medium text-muted-foreground">
+                    <summary className="text-muted-foreground cursor-pointer text-sm font-medium select-none">
                       Below threshold ({fails.length})
                     </summary>
                     <div className="mt-3">
                       {fails.length === 0 ? (
-                        <p className="text-sm text-muted-foreground">
+                        <p className="text-muted-foreground text-sm">
                           Nothing below threshold.
                         </p>
                       ) : (
@@ -1244,7 +1239,7 @@ function ResultRow({
 }) {
   return (
     <TableRow>
-      <TableCell className="font-semibold align-top">{row.name}</TableCell>
+      <TableCell className="align-top font-semibold">{row.name}</TableCell>
       <TableCell className="align-top">
         <Badge
           variant="outline"
@@ -1263,7 +1258,7 @@ function ResultRow({
         <details className="group">
           <summary className="flex cursor-pointer flex-wrap items-center gap-1.5 select-none [&::-webkit-details-marker]:hidden">
             <ChevronRight
-              className="size-3.5 shrink-0 text-muted-foreground transition-transform details-open:rotate-90"
+              className="text-muted-foreground details-open:rotate-90 size-3.5 shrink-0 transition-transform"
               aria-hidden
             />
             {row.breakdown
@@ -1281,7 +1276,10 @@ function ResultRow({
                   <Badge
                     key={b.pattern.id}
                     variant="outline"
-                    className={cn("font-mono text-xs", statusBadgeClass(status))}
+                    className={cn(
+                      "font-mono text-xs",
+                      statusBadgeClass(status),
+                    )}
                     title={`${b.domain} — ${status}${message}`}
                   >
                     {patternLabel(b.pattern)}
@@ -1311,7 +1309,7 @@ function ResultRow({
                           : "disabled"}
                       </Badge>
                       {b.result?.status === "error" && b.result.message ? (
-                        <span className="ml-2 text-xs text-muted-foreground">
+                        <span className="text-muted-foreground ml-2 text-xs">
                           {b.result.message}
                         </span>
                       ) : null}
@@ -1322,7 +1320,7 @@ function ResultRow({
                         ? `$${b.result.priceUsdPerYear.toFixed(2)}/yr`
                         : ""}
                     </TableCell>
-                    <TableCell className="text-xs text-muted-foreground">
+                    <TableCell className="text-muted-foreground text-xs">
                       {cachedAt ? new Date(cachedAt).toLocaleString() : ""}
                     </TableCell>
                     <TableCell>
@@ -1365,7 +1363,7 @@ function TrademarkLinks({ name }: { name: string }) {
       <button
         type="button"
         onClick={() => onClick(`https://tmsearch.uspto.gov/`)}
-        className="inline-flex items-center gap-1 rounded border border-border/60 px-1.5 py-0.5 text-muted-foreground hover:bg-muted/50 hover:text-foreground"
+        className="border-border/60 text-muted-foreground hover:bg-muted/50 hover:text-foreground inline-flex items-center gap-1 rounded border px-1.5 py-0.5"
         title={`Open USPTO TMSearch (name "${name}" copied to clipboard — paste it in the search box)`}
       >
         USPTO
@@ -1378,7 +1376,7 @@ function TrademarkLinks({ name }: { name: string }) {
             `https://www.tmdn.org/tmview/#/tmview/results?page=1&pageSize=30&criteria=C&basicSearch=${q}`,
           )
         }
-        className="inline-flex items-center gap-1 rounded border border-border/60 px-1.5 py-0.5 text-muted-foreground hover:bg-muted/50 hover:text-foreground"
+        className="border-border/60 text-muted-foreground hover:bg-muted/50 hover:text-foreground inline-flex items-center gap-1 rounded border px-1.5 py-0.5"
         title={`Search TMview for "${name}" — covers US + EU + ~80 offices (also copies name to clipboard)`}
       >
         TMview

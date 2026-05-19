@@ -34,10 +34,7 @@ export function ScoreHistogram({ buckets, threshold }: ScoreHistogramProps) {
   });
 
   return (
-    <ChartContainer
-      config={chartConfig}
-      className="aspect-auto h-24 w-full"
-    >
+    <ChartContainer config={chartConfig} className="aspect-auto h-24 w-full">
       <BarChart
         accessibilityLayer
         data={data}

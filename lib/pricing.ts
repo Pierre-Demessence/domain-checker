@@ -28,8 +28,7 @@ export function pricingMode(): PricingMode {
   return "static";
 }
 
-const PORKBUN_PRICING_URL =
-  "https://api.porkbun.com/api/json/v3/pricing/get";
+const PORKBUN_PRICING_URL = "https://api.porkbun.com/api/json/v3/pricing/get";
 const PORKBUN_CACHE_TTL_MS = 12 * 60 * 60 * 1000;
 const PORKBUN_FETCH_TIMEOUT_MS = 8000;
 
@@ -105,9 +104,7 @@ async function fetchPorkbunPricing(): Promise<Map<string, number> | null> {
   return porkbunInFlight;
 }
 
-export async function getPriceUsdPerYear(
-  tld: string,
-): Promise<number | null> {
+export async function getPriceUsdPerYear(tld: string): Promise<number | null> {
   const lower = tld.toLowerCase();
   if (process.env.PORKBUN_PRICING_ENABLED === "1") {
     const live = await fetchPorkbunPricing();

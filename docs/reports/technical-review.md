@@ -76,7 +76,13 @@ defensively. Replace with:
 type CheckResult =
   | { domain: string; status: "available"; priceUsdPerYear: number | null }
   | { domain: string; status: "registered" | "dropping"; priceUsdPerYear: null }
-  | { domain: string; status: "rate-limited"; priceUsdPerYear: null; retryAfterSeconds: number; message: string }
+  | {
+      domain: string;
+      status: "rate-limited";
+      priceUsdPerYear: null;
+      retryAfterSeconds: number;
+      message: string;
+    }
   | { domain: string; status: "error"; priceUsdPerYear: null; message: string };
 ```
 
@@ -142,7 +148,11 @@ RDAP gateway already enforces per-IP limits.
 Sketch:
 
 ```ts
-async function runPool<T>(items: T[], n: number, fn: (item: T) => Promise<void>) {
+async function runPool<T>(
+  items: T[],
+  n: number,
+  fn: (item: T) => Promise<void>,
+) {
   const queue = items.slice();
   await Promise.all(
     Array.from({ length: n }, async () => {
@@ -158,7 +168,7 @@ firing.
 
 ### 4.2 Unauthenticated `/api/check`
 
-Anyone who reaches the port can drive arbitrary RDAP traffic *through*
+Anyone who reaches the port can drive arbitrary RDAP traffic _through_
 your server. README says "localhost only", but nothing enforces it.
 
 Cheap hardening:
@@ -250,16 +260,16 @@ where the user wants a clean slate.
 
 ## Priority matrix
 
-| Priority | Effort | Item                                                       |
-| -------- | ------ | ---------------------------------------------------------- |
-| P0       | XS     | Drop unused `"premium"` status (§2.1)                      |
-| P0       | S      | Add ESLint + Prettier + Vitest baseline (§3.1)             |
-| P0       | S      | Fix README/SPEC vs. code drift (§3.2)                      |
-| P1       | M      | Split `page.tsx` into components + `lib/check-queue.ts`    |
-| P1       | S      | Discriminated-union `CheckResult` (§2.3)                   |
-| P1       | M      | Bounded concurrency in `processQueue` (§4.1)               |
-| P1       | XS     | Localhost-only guard on API routes (§4.2)                  |
-| P2       | S      | RDAP error category enum (§4.3)                            |
-| P2       | S      | Storage migration shim (§5.1)                              |
-| P2       | XS     | Keyboard support on card headers (§8)                      |
-| P3       | M      | RDAP bootstrap registry caching (§4.4)                     |
+| Priority | Effort | Item                                                    |
+| -------- | ------ | ------------------------------------------------------- |
+| P0       | XS     | Drop unused `"premium"` status (§2.1)                   |
+| P0       | S      | Add ESLint + Prettier + Vitest baseline (§3.1)          |
+| P0       | S      | Fix README/SPEC vs. code drift (§3.2)                   |
+| P1       | M      | Split `page.tsx` into components + `lib/check-queue.ts` |
+| P1       | S      | Discriminated-union `CheckResult` (§2.3)                |
+| P1       | M      | Bounded concurrency in `processQueue` (§4.1)            |
+| P1       | XS     | Localhost-only guard on API routes (§4.2)               |
+| P2       | S      | RDAP error category enum (§4.3)                         |
+| P2       | S      | Storage migration shim (§5.1)                           |
+| P2       | XS     | Keyboard support on card headers (§8)                   |
+| P3       | M      | RDAP bootstrap registry caching (§4.4)                  |

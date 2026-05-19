@@ -15,13 +15,13 @@ moves slowly. Recheck button still available.
 
 ### USPTO — ⚠️ no public text-search API
 
-What I *thought* existed (a free, beta, text-search TM API on USPTO ODP)
+What I _thought_ existed (a free, beta, text-search TM API on USPTO ODP)
 **does not exist** in practice. Verified by walking the current portals:
 
 - `developer.uspto.gov` (legacy Developer Hub) — being decommissioned
   **May 29, 2026**. Its remaining APIs are all patent-side (Office
   Actions, Citations, PTAB). The only TM endpoint there is the
-  **TSDR Data API**, which is a *per-serial-number lookup* (you give
+  **TSDR Data API**, which is a _per-serial-number lookup_ (you give
   it `78787878`, it returns that one mark's file wrapper). Not a text
   search.
 - `data.uspto.gov` (new ODP, live now) — same story. The listed APIs
@@ -44,7 +44,7 @@ claim was wrong; I shouldn't have presented it as fact.
 - Requires **registration**, acceptance of T&Cs, and (for some
   endpoints) signing a data-licensing agreement.
 - Rate limits exist; specifics depend on the access tier granted.
-- Once credentials are obtained, this *is* a real text-search API
+- Once credentials are obtained, this _is_ a real text-search API
   returning JSON.
 
 ### TMview (EUIPN) — best free-ish option
@@ -55,7 +55,7 @@ claim was wrong; I shouldn't have presented it as fact.
 - The web UI calls an internal backend API. There is no officially
   documented public-API endpoint at the URLs I checked
   (`tmdn.org/network/web/web-services` → 404). The TMview backend
-  *can* be hit directly (its XHRs are visible in DevTools), but doing
+  _can_ be hit directly (its XHRs are visible in DevTools), but doing
   so is unsupported and likely violates the ToS for non-UI usage.
 - **Risk**: relying on undocumented endpoints means the feature can
   break silently on any frontend update, and Pierre's IP could be
@@ -137,7 +137,7 @@ approval) and document the USPTO gap as a known limitation
   - `fetchEuipoToken()` — OAuth2 client_credentials, cache in-memory
     until expiry.
   - `searchTrademark(name)` → `{ liveCount, marks: [{office, status,
-    niceClasses, applicationNumber}] }`.
+niceClasses, applicationNumber}] }`.
   - 429 handling identical to `fetchRdap`.
 - `app/api/trademark/route.ts`: POST `{ name }` → `{ result }`.
 

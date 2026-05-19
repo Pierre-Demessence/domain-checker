@@ -14,18 +14,18 @@ with shadcn/ui primitives on top of Tailwind v4. Goal: drop both files by
 
 ## Component map (old → new)
 
-| Old | New |
-|---|---|
-| `.panel` div | `Card` + `CardHeader` + `CardTitle` + `CardContent` |
-| `button` (primary/secondary/danger/ghost) | `Button` with `variant="default" \| "outline" \| "destructive" \| "ghost"` |
-| `.badge.available/.registered/...` | `Badge` with `variant="default" \| "destructive" \| "outline" \| "secondary"` + a small custom mapper |
-| `<input type="text/number"/>` | `Input` |
-| `<textarea>` | `Textarea` |
-| `<select>` | `Select` (`SelectTrigger`, `SelectContent`, `SelectItem`) |
-| `<input type="checkbox"/>` | `Checkbox` |
-| `.pattern-table` / `.results-table` | `Table` (`TableHeader`, `TableRow`, `TableCell`) |
-| `.error-banner` | `Alert` with `variant="destructive"` |
-| `.score-pill` | `Badge` (`variant="outline"` for fail, default for pass) |
+| Old                                       | New                                                                                                   |
+| ----------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| `.panel` div                              | `Card` + `CardHeader` + `CardTitle` + `CardContent`                                                   |
+| `button` (primary/secondary/danger/ghost) | `Button` with `variant="default" \| "outline" \| "destructive" \| "ghost"`                            |
+| `.badge.available/.registered/...`        | `Badge` with `variant="default" \| "destructive" \| "outline" \| "secondary"` + a small custom mapper |
+| `<input type="text/number"/>`             | `Input`                                                                                               |
+| `<textarea>`                              | `Textarea`                                                                                            |
+| `<select>`                                | `Select` (`SelectTrigger`, `SelectContent`, `SelectItem`)                                             |
+| `<input type="checkbox"/>`                | `Checkbox`                                                                                            |
+| `.pattern-table` / `.results-table`       | `Table` (`TableHeader`, `TableRow`, `TableCell`)                                                      |
+| `.error-banner`                           | `Alert` with `variant="destructive"`                                                                  |
+| `.score-pill`                             | `Badge` (`variant="outline"` for fail, default for pass)                                              |
 
 ## Tasks
 

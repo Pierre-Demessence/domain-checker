@@ -48,7 +48,9 @@ export async function fetchRdap(domain: string): Promise<CheckResult> {
     }
 
     if (response.status === 429) {
-      const retryAfterSeconds = parseRetryAfter(response.headers.get("Retry-After"));
+      const retryAfterSeconds = parseRetryAfter(
+        response.headers.get("Retry-After"),
+      );
       return {
         domain,
         status: "rate-limited",

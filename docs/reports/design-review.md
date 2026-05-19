@@ -136,8 +136,8 @@ notices catches.
 
 **Impact: high · Effort: S**
 
-When a domain is `available`, the user's next action is *register it
-somewhere*. Today: copy-paste into a registrar. Add an "Open in
+When a domain is `available`, the user's next action is _register it
+somewhere_. Today: copy-paste into a registrar. Add an "Open in
 registrar" link per available row, configurable in Settings (default:
 Porkbun search URL). Or a "Copy all available domains" button that
 puts the list on the clipboard.
@@ -148,7 +148,7 @@ puts the list on the clipboard.
 
 **Impact: med · Effort: M**
 
-The two `Select`s ("Name status", "Domain status") govern *only* the
+The two `Select`s ("Name status", "Domain status") govern _only_ the
 Force re-check button, not the visible Results. New users assume
 they filter the table.
 
@@ -349,18 +349,18 @@ clear names) is a cheap safety net.
 
 ## Priority matrix
 
-| Priority | Effort | Item                                                      |
-| -------- | ------ | --------------------------------------------------------- |
-| P0       | S      | Score-distribution summary above results (§3.1)           |
-| P0       | S      | Bulk-import patterns (§1.1)                               |
-| P0       | S      | Filters apply to table, not just re-check (§4.1)          |
-| P0       | S      | "Open in registrar" for available rows (§3.5)             |
-| P0       | S      | Built-in trademark deny-list pre-filter (§6.2)            |
-| P1       | S      | Cheapest-registrar column (§7.1)                          |
-| P1       | S      | Sortable result columns (§3.2)                            |
-| P1       | S      | Pricing-source indicator (§7.3)                           |
-| P1       | M      | Penalty for registered .com (§5.1)                        |
-| P2       | M      | Light-mode badges (§9.1)                                  |
-| P2       | M      | Saved sessions (§8.3)                                     |
-| P2       | M      | Row-level diff after re-check (§3.4)                      |
-| P3       | M      | Pronounceability / dictionary check (§6.3)                |
+| Priority | Effort | Item                                             |
+| -------- | ------ | ------------------------------------------------ |
+| P0       | S      | Score-distribution summary above results (§3.1)  |
+| P0       | S      | Bulk-import patterns (§1.1)                      |
+| P0       | S      | Filters apply to table, not just re-check (§4.1) |
+| P0       | S      | "Open in registrar" for available rows (§3.5)    |
+| P0       | S      | Built-in trademark deny-list pre-filter (§6.2)   |
+| P1       | S      | Cheapest-registrar column (§7.1)                 |
+| P1       | S      | Sortable result columns (§3.2)                   |
+| P1       | S      | Pricing-source indicator (§7.3)                  |
+| P1       | M      | Penalty for registered .com (§5.1)               |
+| P2       | M      | Light-mode badges (§9.1)                         |
+| P2       | M      | Saved sessions (§8.3)                            |
+| P2       | M      | Row-level diff after re-check (§3.4)             |
+| P3       | M      | Pronounceability / dictionary check (§6.3)       |

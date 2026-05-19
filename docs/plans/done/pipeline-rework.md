@@ -20,27 +20,33 @@ trips rate limits without graceful recovery.
 ## Changes
 
 ### `lib/patterns.ts`
+
 - `DomainStatus`: add `"rate-limited"`.
 - `CheckResult.retryAfterSeconds?: number`.
 
 ### `lib/rdap.ts`
+
 - `fetchRdap(domain)`: drop the pricing call. On `429` return
   `{ status: "rate-limited", retryAfterSeconds, priceUsdPerYear: null }`
   parsed from `Retry-After` header (default 60 s).
 - Drop `checkDomainsBulk` (caller is now always one-at-a-time).
 
 ### `lib/pricing.ts`
+
 - Export `getAllPrices(): Promise<Record<string, number>>` returning the
   full map (Porkbun if enabled, else static).
 
 ### `app/api/check/route.ts`
+
 - Accept `{ domain: string }` (singular). Return single
   `{ result: CheckResult }`.
 
 ### `app/api/pricing/route.ts` (new)
+
 - `GET` → `{ mode, prices }`.
 
 ### `app/page.tsx`
+
 - `runCheck()`:
   - Fire `GET /api/pricing` → `pricingPromise`.
   - Build `toFetch` queue (cache misses), sequential loop.

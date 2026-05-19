@@ -78,13 +78,13 @@ domain to check.
 
 ```ts
 interface Pattern {
-  id: string;                 // stable key, generated
-  prefix?: string;            // e.g. "get", "use", "my"
-  suffix?: string;            // e.g. "hq", "app"
-  tld: string;                // e.g. "com", "app", "fr"
-  points: number;             // contribution to total score when available
-  priceUsdPerYear?: number;   // user-supplied, for threshold filtering
-  enabled: boolean;           // toggle without deleting
+  id: string; // stable key, generated
+  prefix?: string; // e.g. "get", "use", "my"
+  suffix?: string; // e.g. "hq", "app"
+  tld: string; // e.g. "com", "app", "fr"
+  points: number; // contribution to total score when available
+  priceUsdPerYear?: number; // user-supplied, for threshold filtering
+  enabled: boolean; // toggle without deleting
 }
 ```
 
@@ -156,9 +156,9 @@ mintpulse:
 
   ```ts
   type CacheEntry = {
-    domain: string;       // fully-qualified, lowercased
+    domain: string; // fully-qualified, lowercased
     status: "available" | "registered" | "parked" | "error";
-    checkedAt: number;    // epoch ms
+    checkedAt: number; // epoch ms
   };
   type Cache = Record<string, CacheEntry>;
   ```
@@ -261,17 +261,17 @@ tools/domain-checker/
 
 ## 8. Edge cases & failure modes
 
-| Case                                            | Handling                                                                |
-|-------------------------------------------------|-------------------------------------------------------------------------|
-| RDAP request fails (network, 5xx)               | Status `error`, displayed as ⚠️ in UI, **not cached** (so retry works)  |
-| RDAP rate-limited (429)                         | One retry after 1s; if still 429, `error` and inform user               |
-| Domain has emoji / IDN characters               | v1: reject in name validation (ASCII a-z0-9- only)                      |
-| Name starts/ends with hyphen                    | Reject; show inline validation error                                    |
-| Pattern produces invalid domain (>63 chars)     | Skip pattern for that name, show "too long" badge                       |
-| Cache disabled (private window quota = 0)       | Tool still works, just no caching; warn in UI                           |
-| `localStorage` cache corrupted (bad JSON)       | Reset cache, log to console, no user-facing error                       |
-| User pastes domains with TLDs (`eutoria.com`)   | Strip TLD, use the stem; show normalized name back to them              |
-| Pricing API unavailable / no key                | Fall back to static price table; show "static price" badge in UI        |
+| Case                                          | Handling                                                               |
+| --------------------------------------------- | ---------------------------------------------------------------------- |
+| RDAP request fails (network, 5xx)             | Status `error`, displayed as ⚠️ in UI, **not cached** (so retry works) |
+| RDAP rate-limited (429)                       | One retry after 1s; if still 429, `error` and inform user              |
+| Domain has emoji / IDN characters             | v1: reject in name validation (ASCII a-z0-9- only)                     |
+| Name starts/ends with hyphen                  | Reject; show inline validation error                                   |
+| Pattern produces invalid domain (>63 chars)   | Skip pattern for that name, show "too long" badge                      |
+| Cache disabled (private window quota = 0)     | Tool still works, just no caching; warn in UI                          |
+| `localStorage` cache corrupted (bad JSON)     | Reset cache, log to console, no user-facing error                      |
+| User pastes domains with TLDs (`eutoria.com`) | Strip TLD, use the stem; show normalized name back to them             |
+| Pricing API unavailable / no key              | Fall back to static price table; show "static price" badge in UI       |
 
 ## 9. Trademark disclaimer
 
@@ -285,7 +285,7 @@ Static links to those resources in the footer.
 ## 10. Out of scope (v2+)
 
 - Bulk USPTO/EUIPO TM lookup (their APIs are heavyweight and inconsistent).
-- Suggestion engine (give me 50 names like *Eutoria*) — that's an LLM job,
+- Suggestion engine (give me 50 names like _Eutoria_) — that's an LLM job,
   not a registry-API job.
 - Persistent server-side store / sharing lists between devices.
 - Watchlist / drop alerts.
