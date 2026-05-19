@@ -53,12 +53,9 @@ export function getCachedResult(domain: string): CheckResult | null {
   const ttlMs = ttlFor(entry.status);
   if (ttlMs <= 0) return null;
   if (Date.now() - entry.checkedAt > ttlMs) return null;
-  return {
-    domain: entry.domain,
-    status: entry.status,
-    priceUsdPerYear: entry.priceUsdPerYear,
-    message: entry.message,
-  };
+  const { checkedAt: _checkedAt, ...result } = entry;
+  void _checkedAt;
+  return result;
 }
 
 export function setCachedResult(result: CheckResult): void {

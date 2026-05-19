@@ -139,7 +139,7 @@ export function useCheckQueue(
           }
 
           if (result.status === "rate-limited") {
-            const wait = result.retryAfterSeconds ?? 60;
+            const wait = result.retryAfterSeconds;
             if (wait <= AUTO_RESUME_THRESHOLD_S) {
               setProgress((prev) =>
                 prev
@@ -335,7 +335,7 @@ export function useCheckQueue(
         let result = json.result;
         if (result.status === "rate-limited") {
           setError(
-            `Rate-limited by RDAP, retry in ${result.retryAfterSeconds ?? 60}s.`,
+            `Rate-limited by RDAP, retry in ${result.retryAfterSeconds}s.`,
           );
           return;
         }

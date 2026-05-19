@@ -15,14 +15,35 @@ function makePattern(over: Partial<Pattern> = {}): Pattern {
   };
 }
 
-function makeResult(
-  over: Partial<CheckResult> & { domain: string },
-): CheckResult {
-  return {
-    status: "available",
-    priceUsdPerYear: null,
-    ...over,
-  };
+function makeResult(over: {
+  domain: string;
+  status?: CheckResult["status"];
+  priceUsdPerYear?: number | null;
+}): CheckResult {
+  const status = over.status ?? "available";
+  const price = over.priceUsdPerYear ?? null;
+  switch (status) {
+    case "available":
+      return { domain: over.domain, status, priceUsdPerYear: price };
+    case "registered":
+    case "dropping":
+      return { domain: over.domain, status, priceUsdPerYear: null };
+    case "rate-limited":
+      return {
+        domain: over.domain,
+        status,
+        priceUsdPerYear: null,
+        retryAfterSeconds: 60,
+        message: "rate-limited",
+      };
+    case "error":
+      return {
+        domain: over.domain,
+        status,
+        priceUsdPerYear: null,
+        message: "error",
+      };
+  }
 }
 
 describe("scoreName", () => {

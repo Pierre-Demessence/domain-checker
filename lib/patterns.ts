@@ -15,18 +15,37 @@ export interface Pattern {
   enabled: boolean;
 }
 
-export interface CheckResult {
-  domain: string;
-  status: DomainStatus;
-  priceUsdPerYear: number | null;
-  message?: string;
-  /** When status is "rate-limited", seconds the server asked us to wait. */
-  retryAfterSeconds?: number;
-}
+/**
+ * Per-domain probe result. Discriminated on `status` so that fields only
+ * meaningful for one variant (`retryAfterSeconds`, `message`) are not
+ * accidentally read on the others.
+ */
+export type CheckResult =
+  | {
+      domain: string;
+      status: "available";
+      priceUsdPerYear: number | null;
+    }
+  | {
+      domain: string;
+      status: "registered" | "dropping";
+      priceUsdPerYear: null;
+    }
+  | {
+      domain: string;
+      status: "rate-limited";
+      priceUsdPerYear: null;
+      retryAfterSeconds: number;
+      message: string;
+    }
+  | {
+      domain: string;
+      status: "error";
+      priceUsdPerYear: null;
+      message: string;
+    };
 
-export interface CacheEntry extends CheckResult {
-  checkedAt: number;
-}
+export type CacheEntry = CheckResult & { checkedAt: number };
 
 export function expandDomain(name: string, pattern: Pattern): string {
   return `${pattern.prefix}${name}${pattern.suffix}.${pattern.tld}`.toLowerCase();

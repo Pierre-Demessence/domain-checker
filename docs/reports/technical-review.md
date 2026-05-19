@@ -66,7 +66,7 @@ Defined in `page.tsx`, used by `statusBadgeClass` and `ResultRow`. Move
 to `lib/ui-helpers.ts` so future status badges import it without pulling
 the page module.
 
-### 2.3 `CheckResult` should be a discriminated union
+### ✅ 2.3 `CheckResult` should be a discriminated union
 
 `retryAfterSeconds?: number` is only meaningful when
 `status === "rate-limited"`. Today every call site re-checks the status
@@ -260,16 +260,16 @@ where the user wants a clean slate.
 
 ## Priority matrix
 
-| Priority | Effort | Item                                                    |
-| -------- | ------ | ------------------------------------------------------- |
-| P0       | XS     | Drop unused `"premium"` status (§2.1)                   |
-| P0       | S      | Add ESLint + Prettier + Vitest baseline (§3.1)          |
-| P0       | S      | Fix README/SPEC vs. code drift (§3.2)                   |
+| Priority | Effort | Item                                                       |
+| -------- | ------ | ---------------------------------------------------------- |
+| P0       | XS     | Drop unused `"premium"` status (§2.1)                      |
+| P0       | S      | Add ESLint + Prettier + Vitest baseline (§3.1)             |
+| P0       | S      | Fix README/SPEC vs. code drift (§3.2)                      |
 | P1       | M      | ✅ Split `page.tsx` into components + `lib/check-queue.ts` |
-| P1       | S      | Discriminated-union `CheckResult` (§2.3)                |
-| P1       | M      | Bounded concurrency in `processQueue` (§4.1)            |
-| P1       | XS     | Localhost-only guard on API routes (§4.2)               |
-| P2       | S      | RDAP error category enum (§4.3)                         |
-| P2       | S      | Storage migration shim (§5.1)                           |
-| P2       | XS     | Keyboard support on card headers (§8)                   |
-| P3       | M      | RDAP bootstrap registry caching (§4.4)                  |
+| P1       | S      | ✅ Discriminated-union `CheckResult` (§2.3)                |
+| P1       | M      | Bounded concurrency in `processQueue` (§4.1)               |
+| P1       | XS     | Localhost-only guard on API routes (§4.2)                  |
+| P2       | S      | RDAP error category enum (§4.3)                            |
+| P2       | S      | Storage migration shim (§5.1)                              |
+| P2       | XS     | Keyboard support on card headers (§8)                      |
+| P3       | M      | RDAP bootstrap registry caching (§4.4)                     |
