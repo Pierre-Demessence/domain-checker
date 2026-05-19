@@ -166,7 +166,7 @@ Caveat: the 429 pause-and-resume flow must coordinate across workers —
 easiest is to flip a shared "paused" flag that all workers check before
 firing.
 
-### 4.2 Unauthenticated `/api/check`
+### ✅ 4.2 Unauthenticated `/api/check`
 
 Anyone who reaches the port can drive arbitrary RDAP traffic _through_
 your server. README says "localhost only", but nothing enforces it.
@@ -268,7 +268,7 @@ where the user wants a clean slate.
 | P1       | M      | ✅ Split `page.tsx` into components + `lib/check-queue.ts` |
 | P1       | S      | ✅ Discriminated-union `CheckResult` (§2.3)                |
 | P1       | M      | Bounded concurrency in `processQueue` (§4.1)               |
-| P1       | XS     | Localhost-only guard on API routes (§4.2)                  |
+| P1       | XS     | ✅ Localhost-only guard on API routes (§4.2)               |
 | P2       | S      | RDAP error category enum (§4.3)                            |
 | P2       | S      | Storage migration shim (§5.1)                              |
 | P2       | XS     | Keyboard support on card headers (§8)                      |

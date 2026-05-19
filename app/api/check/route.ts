@@ -19,7 +19,18 @@ function validateDomain(input: unknown): string | null {
   return trimmed;
 }
 
+function isLocalHost(host: string): boolean {
+  // host may include a port, e.g. "localhost:3001" or "[::1]:3001"
+  const bare = host.replace(/:\d+$/, "");
+  return bare === "localhost" || bare === "127.0.0.1" || bare === "[::1]";
+}
+
 export async function POST(request: Request) {
+  const host = request.headers.get("host") ?? "";
+  if (!isLocalHost(host)) {
+    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  }
+
   let body: CheckRequest;
   try {
     body = (await request.json()) as CheckRequest;
