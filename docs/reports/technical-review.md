@@ -92,7 +92,7 @@ discriminator on `PatternBreakdown`.
 
 ## 3. Tooling & quality gates
 
-### 3.1 No linter, no formatter, no tests
+### ✅ 3.1 No linter, no formatter, no tests
 
 `package.json` exposes only `dev`, `build`, `start`, `typecheck`. CI
 (if any) cannot catch:
