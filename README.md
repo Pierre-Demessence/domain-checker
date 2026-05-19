@@ -8,7 +8,6 @@ See [SPEC.md](./SPEC.md) for the full spec.
 ## Run
 
 ```pwsh
-cd tools/domain-checker
 pnpm install
 pnpm dev
 # open http://localhost:3001
@@ -18,10 +17,12 @@ pnpm dev
 
 - Paste names (one per line) in the textarea.
 - Configure patterns: prefix + `name` + suffix + tld + points.
-- Click **Check all** → browser sends domains in batches to `/api/check`,
-  which performs RDAP lookups via `https://rdap.org/domain/{domain}` with 8x
-  concurrency.
-- Results cached in `localStorage` (default 24h TTL).
+- Click **Check all** → browser walks the queue serially, POSTing each
+  domain to `/api/check`, which performs an RDAP lookup via
+  `https://rdap.org/domain/{domain}`. One request in flight at a time keeps
+  us well under upstream rate limits.
+- Results cached in `localStorage` per-status: 7 days for `available` /
+  `dropping`, 30 days for `registered`, never for `rate-limited` / `error`.
 
 ## Optional live pricing
 

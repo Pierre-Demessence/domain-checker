@@ -67,9 +67,6 @@ keys stay in `.env.local`.
   per-pattern in the UI.
 - A `max $/yr` threshold filter operates on whichever pricing is available
   (static table by default, Porkbun-live if `PORKBUN_PRICING_ENABLED=1`).
-- Premium-domain detection (`.app` / `.io` / `.ai` short names cost
-  $200–$10000/yr): we display a warning for any short (≤5 char) name on a
-  premium-prone TLD.
 
 ## 4. Pattern model
 
@@ -212,7 +209,7 @@ Single-page, three vertical sections, top to bottom:
     - 🔴 taken
     - 🟡 dropping / redemption-period (registered but possibly recoverable)
     - ⚪ skipped (price over threshold)
-  - **Notes** — flag premium-priced domains; flag any cache hit older than
+  - **Notes** — flag any cache hit older than
     1h with the timestamp.
 - Click a name row → expand to show full per-pattern breakdown with the
   fully-qualified domain, fetch timestamp, and a "Re-check" button per row.

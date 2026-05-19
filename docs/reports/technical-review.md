@@ -116,7 +116,7 @@ discriminator on `PatternBreakdown`.
 - one test runner — `vitest` is the lightest for a Next app
 - a script `"check": "pnpm typecheck && pnpm lint && pnpm test"`
 
-### 3.2 README / SPEC out of sync with code
+### ✅ 3.2 README / SPEC out of sync with code
 
 - README: "8x concurrency" — code is serial (single `for` loop in
   `processQueue`)
