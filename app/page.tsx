@@ -172,6 +172,11 @@ export default function Page() {
   }, [paused]);
 
   useEffect(() => {
+    // SSR-safe localStorage hydration: must read after mount and write the
+    // result into state. This is the documented exception to
+    // set-state-in-effect (see React docs: "You Might Not Need an Effect",
+    // "Initializing the application" subsection).
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setNamesText(readJson(STORAGE_KEYS.names, ""));
     setPatterns(readJson<Pattern[]>(STORAGE_KEYS.patterns, []));
     const stored = readJson<Partial<Settings>>(STORAGE_KEYS.settings, {});
@@ -245,6 +250,12 @@ export default function Page() {
   useEffect(() => {
     if (!hydrated) return;
     if (maxPossiblePoints < settings.threshold) {
+      // Persisted-state clamp: when the user deletes patterns and the new
+      // maxPossiblePoints falls below the saved threshold, write the clamped
+      // value back to settings so the number input and localStorage agree.
+      // Could be lifted to render-derived state, but that would lose the
+      // previously-saved threshold across pattern toggles.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setSettings((s) => ({ ...s, threshold: maxPossiblePoints }));
     }
   }, [maxPossiblePoints, settings.threshold, hydrated]);
@@ -254,6 +265,10 @@ export default function Page() {
   // click "Check all" first.
   useEffect(() => {
     if (!hydrated) return;
+    // localStorage cache hydration: pull previously-saved CheckResults into
+    // the in-memory Map so prior runs show up on page load. Same "sync from
+    // external store" exception as the mount-hydration effect above.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setResults((prev) => {
       const next = new Map(prev);
       let changed = false;
