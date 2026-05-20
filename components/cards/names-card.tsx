@@ -1,7 +1,13 @@
 "use client";
 
 import { ChevronDown, ChevronRight } from "lucide-react";
-import { type Dispatch, type SetStateAction } from "react";
+import {
+  type Dispatch,
+  type SetStateAction,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Textarea } from "@/components/ui/textarea";
@@ -13,6 +19,11 @@ export interface NameParse {
   duplicates: number;
   truncated: number;
 }
+
+// Delay before pushing the textarea value up to the parent so that heavy
+// derivations (parse, score, cache hydration, localStorage write) don't run
+// on every keystroke.
+const COMMIT_DELAY_MS = 200;
 
 export function NamesCard({
   namesText,
@@ -29,6 +40,26 @@ export function NamesCard({
   nameParse: NameParse;
   normalizedNamesCount: number;
 }) {
+  const [localText, setLocalText] = useState(namesText);
+  // Tracks the last value we pushed to the parent so we can distinguish
+  // external updates (hydration, clear) from echoes of our own commits.
+  const lastPushedRef = useRef(namesText);
+  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    if (namesText !== lastPushedRef.current) {
+      lastPushedRef.current = namesText;
+      setLocalText(namesText);
+    }
+  }, [namesText]);
+
+  useEffect(
+    () => () => {
+      if (timerRef.current) clearTimeout(timerRef.current);
+    },
+    [],
+  );
+
   return (
     <Card>
       <CardHeader
@@ -52,8 +83,26 @@ export function NamesCard({
       {settings.collapsed.names ? null : (
         <CardContent className="space-y-2">
           <Textarea
-            value={namesText}
-            onChange={(e) => setNamesText(e.target.value)}
+            value={localText}
+            onChange={(e) => {
+              const v = e.target.value;
+              setLocalText(v);
+              if (timerRef.current) clearTimeout(timerRef.current);
+              timerRef.current = setTimeout(() => {
+                lastPushedRef.current = v;
+                setNamesText(v);
+              }, COMMIT_DELAY_MS);
+            }}
+            onBlur={() => {
+              if (timerRef.current) {
+                clearTimeout(timerRef.current);
+                timerRef.current = null;
+              }
+              if (localText !== lastPushedRef.current) {
+                lastPushedRef.current = localText;
+                setNamesText(localText);
+              }
+            }}
             placeholder={"eutoria\nlumicor\nyutoria"}
             spellCheck={false}
             rows={8}
