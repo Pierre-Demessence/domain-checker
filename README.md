@@ -13,6 +13,21 @@ pnpm dev
 # open http://localhost:3001
 ```
 
+## Run with Docker
+
+Requires Docker Desktop and the shared Traefik reverse proxy from
+`S:\Dev\DockerInfra` running (see its README).
+
+```pwsh
+docker compose up -d --build
+# open http://domain-checker.localhost
+```
+
+Optional: create `.env.local` (see `.env.local.example`) before
+`docker compose up` to enable live Porkbun pricing; changing it later
+requires `docker compose up -d --force-recreate`. To stop: `docker compose
+down`. Requires Docker Desktop 4.27+ (Compose v2.24+).
+
 ## How it works
 
 - Paste names (one per line) in the textarea.
