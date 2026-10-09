@@ -3,6 +3,8 @@ import type { CheckResult, DomainStatus } from "./patterns";
 const RDAP_BASE = "https://rdap.org/domain/";
 const RDAP_TIMEOUT_MS = 8000;
 const DEFAULT_RETRY_AFTER_S = 60;
+// rdap.org sits behind Cloudflare, which answers 403 to requests without a User-Agent.
+const USER_AGENT = "domain-checker/1.0 (+https://github.com/PierreDemessence)";
 
 interface RdapResponse {
   objectClassName?: string;
@@ -38,7 +40,7 @@ export async function fetchRdap(domain: string): Promise<CheckResult> {
   const timer = setTimeout(() => controller.abort(), RDAP_TIMEOUT_MS);
   try {
     const response = await fetch(`${RDAP_BASE}${encodeURIComponent(domain)}`, {
-      headers: { Accept: "application/rdap+json" },
+      headers: { Accept: "application/rdap+json", "User-Agent": USER_AGENT },
       signal: controller.signal,
       cache: "no-store",
     });
